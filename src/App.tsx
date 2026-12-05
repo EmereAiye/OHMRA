@@ -1,7 +1,5 @@
 import { useEffect, useState } from 'react';
-import { onAuthStateChanged, signOut } from 'firebase/auth';
 import type { GeneratorTier } from './types';
-import { auth } from './lib/firebase';
 import { apiRequest } from './utils/api';
 import { LandingPage } from './components/LandingPage';
 import { AuthView } from './components/AuthView';
@@ -15,6 +13,8 @@ interface SessionState {
   role: 'investor' | 'admin';
   email: string;
 }
+
+const OWNER_EMAIL = 'emmymasterwise@gmail.com';
 
 export default function App() {
   const [view, setView] = useState<AppView>('landing');
@@ -48,32 +48,6 @@ export default function App() {
       });
   }, []);
 
-  useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
-      if (!firebaseUser) {
-        setSession((prev) => (prev?.role === 'admin' ? prev : null));
-        return;
-      }
-      try {
-        const token = await firebaseUser.getIdToken();
-        setSession((prev) => {
-          if (prev?.role === 'admin') return prev;
-          return {
-            token,
-            role: 'investor',
-            email: firebaseUser.email || '',
-          };
-        });
-        if (pendingPaystackRef) {
-          setView('dashboard');
-        }
-      } catch {
-        // Keep current session state
-      }
-    });
-    return () => unsubscribe();
-  }, [pendingPaystackRef]);
-
   function handleOpenAuth(tab: 'login' | 'register' | 'admin') {
     setAuthTab(tab);
     setView('auth');
@@ -99,20 +73,26 @@ export default function App() {
     setView('dashboard');
   }
 
-  async function handleLogout() {
-    try {
-      await signOut(auth);
-    } catch {
-      // ignore if passcode admin session only
-    }
+  function handleLogout() {
     setSession(null);
     setView('landing');
+  }
+
+  const isOwnerSession =
+    Boolean(session) && session!.email.toLowerCase().trim() === OWNER_EMAIL;
+
+  function handleSwitchRole(targetRole: 'investor' | 'admin') {
+    if (!session?.token) return;
+    if (targetRole === 'admin' && !isOwnerSession) return;
+    setSession({ token: session.token, role: targetRole, email: session.email });
+    setView('dashboard');
   }
 
   if (view === 'auth') {
     return (
       <AuthView
         initialTab={authTab}
+        initialReferralCode={pendingReferralCode}
         onBackHome={() => setView('landing')}
         onInvestorAuthenticated={handleInvestorAuthenticated}
         onAdminAuthenticated={handleAdminAuthenticated}
@@ -126,6 +106,7 @@ export default function App() {
         <AdminDashboard
           token={session.token}
           adminEmail={session.email}
+          onSwitchToInvestor={isOwnerSession ? () => handleSwitchRole('investor') : undefined}
           onLogout={handleLogout}
           onBackHome={() => setView('landing')}
         />
@@ -140,6 +121,7 @@ export default function App() {
         initialPlanAmount={selectedPlanAmount}
         onConsumeInitialPlan={() => setSelectedPlanAmount(null)}
         onClearPaystackRef={() => setPendingPaystackRef('')}
+        onSwitchToAdmin={isOwnerSession ? () => handleSwitchRole('admin') : undefined}
         onLogout={handleLogout}
         onBackHome={() => setView('landing')}
       />

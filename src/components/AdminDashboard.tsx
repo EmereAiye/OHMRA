@@ -32,13 +32,20 @@ import { StatusText } from './StatusText';
 interface AdminDashboardProps {
   token: string;
   adminEmail: string;
+  onSwitchToInvestor?: () => void;
   onLogout: () => void;
   onBackHome: () => void;
 }
 
 type AdminTab = 'overview' | 'machines' | 'deposits' | 'withdrawals' | 'users' | 'ledger';
 
-export function AdminDashboard({ token, adminEmail, onLogout, onBackHome }: AdminDashboardProps) {
+export function AdminDashboard({
+  token,
+  adminEmail,
+  onSwitchToInvestor,
+  onLogout,
+  onBackHome,
+}: AdminDashboardProps) {
   const [data, setData] = useState<AdminOverviewData | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
@@ -368,6 +375,16 @@ export function AdminDashboard({ token, adminEmail, onLogout, onBackHome }: Admi
             <div className="text-xs text-slate-400">Operations Administrator</div>
             <div className="text-xs font-medium text-white truncate mt-0.5">{adminEmail}</div>
           </div>
+          {onSwitchToInvestor && (
+            <button
+              type="button"
+              onClick={onSwitchToInvestor}
+              className="w-full flex items-center gap-2 px-3 py-2 text-xs font-medium text-emerald-300 bg-emerald-950/70 hover:bg-emerald-900/70 border border-emerald-800/60 rounded-lg transition-colors"
+            >
+              <Zap className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>Get Free Machines (Owner)</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={onLogout}
@@ -430,6 +447,16 @@ export function AdminDashboard({ token, adminEmail, onLogout, onBackHome }: Admi
               </button>
             );
           })}
+          {onSwitchToInvestor && (
+            <button
+              type="button"
+              onClick={onSwitchToInvestor}
+              className="w-full flex items-center gap-2.5 px-3 py-3 text-sm font-medium text-emerald-300 bg-emerald-950/70 rounded-lg"
+            >
+              <Zap className="w-4 h-4" />
+              <span>Get Free Machines (Owner)</span>
+            </button>
+          )}
           <button type="button" onClick={onLogout} className="w-full flex items-center gap-2.5 px-3 py-3 text-sm text-red-400">
             <LogOut className="w-4 h-4" />
             <span>Sign Out</span>
@@ -444,14 +471,26 @@ export function AdminDashboard({ token, adminEmail, onLogout, onBackHome }: Admi
             Treasury Governance <span aria-hidden="true">/</span>{' '}
             <span className="font-medium text-slate-900 capitalize">{activeTab}</span>
           </div>
-          <button
-            type="button"
-            onClick={fetchOverview}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 border border-slate-200 hover:bg-slate-50 rounded-lg transition-colors whitespace-nowrap"
-          >
-            <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Refresh Data</span>
-          </button>
+          <div className="flex items-center gap-3">
+            {onSwitchToInvestor && (
+              <button
+                type="button"
+                onClick={onSwitchToInvestor}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-emerald-900 bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 rounded-lg transition-colors whitespace-nowrap"
+              >
+                <Zap className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Get Free Machines (Owner)</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={fetchOverview}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 border border-slate-200 hover:bg-slate-50 rounded-lg transition-colors whitespace-nowrap"
+            >
+              <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Refresh Data</span>
+            </button>
+          </div>
         </div>
 
         <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto space-y-6">
@@ -488,7 +527,7 @@ export function AdminDashboard({ token, adminEmail, onLogout, onBackHome }: Admi
                     {formatNaira(m.totalLockedInCycles)}
                   </div>
                   <div className="mt-1 text-xs text-slate-500">
-                    {m.activeCyclesCount} running · {m.awaitingPaymentCount} awaiting Paystack
+                    {m.activeCyclesCount} mining · {m.awaitingPaymentCount} pending activation
                   </div>
                 </div>
                 <div className="p-5">
@@ -496,7 +535,7 @@ export function AdminDashboard({ token, adminEmail, onLogout, onBackHome }: Admi
                   <div className="mt-1.5 text-2xl font-mono font-semibold text-emerald-800 tabular-nums">
                     {formatNaira(m.totalReferralCommissions)}
                   </div>
-                  <div className="mt-1 text-xs text-slate-500">Paid from daily generation</div>
+                  <div className="mt-1 text-xs text-slate-500">Paid on full cycle completion</div>
                 </div>
                 <div className="p-5">
                   <div className="text-xs text-slate-500">Pending Withdrawals</div>
@@ -512,7 +551,7 @@ export function AdminDashboard({ token, adminEmail, onLogout, onBackHome }: Admi
                   <div>
                     <h3 className="text-base font-semibold text-slate-900">Generator Machine Queue</h3>
                     <p className="text-xs text-slate-500 mt-1">
-                      Confirm Paystack payments to activate 3-day &amp; 5-day machines &amp; unlock ₦1,500 bonuses.
+                      Activate pending 3-day &amp; 5-day generator machines &amp; unlock ₦1,500 bonuses.
                     </p>
                   </div>
                   <div className="mt-5 flex items-baseline justify-between">
@@ -651,7 +690,7 @@ export function AdminDashboard({ token, adminEmail, onLogout, onBackHome }: Admi
                   <div className="flex gap-1 p-1 bg-slate-100 rounded-lg">
                     {[
                       { id: 'all', label: 'All' },
-                      { id: 'awaiting_payment', label: 'Awaiting Paystack' },
+                      { id: 'awaiting_payment', label: 'Pending Activation' },
                       { id: 'active', label: 'Running' },
                       { id: 'settled', label: 'Completed' },
                     ].map((f) => (
@@ -679,7 +718,7 @@ export function AdminDashboard({ token, adminEmail, onLogout, onBackHome }: Admi
                           <th className="py-3 px-6 font-medium">Investor / Unit</th>
                           <th className="py-3 px-4 font-medium text-right">Capital</th>
                           <th className="py-3 px-4 font-medium">Status / Timer</th>
-                          <th className="py-3 px-4 font-medium text-right">Daily Output</th>
+                          <th className="py-3 px-4 font-medium text-right">Full Cycle Payout</th>
                           <th className="py-3 px-6 font-medium text-right">Action</th>
                         </tr>
                       </thead>
@@ -687,6 +726,7 @@ export function AdminDashboard({ token, adminEmail, onLogout, onBackHome }: Admi
                         {filteredMachines.map((mach) => {
                           const totalHours = Math.max(24, (mach.totalDays || 3) * 24);
                           const timerFull = formatCountdown(mach.maturesAt, nowMs, totalHours);
+                          const fullCycleTarget = Math.round(mach.dailyYieldAmount * (mach.totalDays || 3) * 100) / 100;
                           return (
                             <tr key={mach.id} className="hover:bg-slate-50/70">
                               <td className="py-3.5 px-6">
@@ -702,12 +742,12 @@ export function AdminDashboard({ token, adminEmail, onLogout, onBackHome }: Admi
                                 <StatusText status={mach.status} />
                                 {mach.status === 'active' && (
                                   <div className="text-xs font-mono text-slate-500 tabular-nums mt-0.5">
-                                    Day {mach.daysCredited}/{mach.totalDays} · {totalHours}h {timerFull.label}
+                                    {mach.totalDays}d ({totalHours}h) End: {timerFull.label}
                                   </div>
                                 )}
                               </td>
                               <td className="py-3.5 px-4 text-right font-mono tabular-nums whitespace-nowrap">
-                                <div className="text-slate-900">{formatNaira(mach.dailyYieldAmount)}/24h</div>
+                                <div className="text-slate-900">{formatNaira(fullCycleTarget)} ({mach.totalDays}d)</div>
                                 <div className="text-xs text-emerald-700">Paid: {formatNaira(mach.realizedPnl)}</div>
                               </td>
                               <td className="py-3.5 px-6 text-right">

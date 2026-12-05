@@ -21,13 +21,13 @@ export function PerformanceChart({ machines, onBuyMachine }: PerformanceChartPro
         <div>
           <h3 className="text-base font-semibold text-slate-900">Generator Output History</h3>
           <p className="text-sm text-slate-500 mt-1">
-            Cumulative output across your 3-day &amp; 5-day generator machines and 24-hour intervals.
+            Cumulative output across your completed 3-day &amp; 5-day generator cycles.
           </p>
         </div>
         <div className="my-6 py-8 border border-dashed border-slate-200 rounded-lg bg-slate-50/70 flex flex-col items-center justify-center text-center px-4">
-          <p className="text-sm font-medium text-slate-800">No 24-hour generation intervals completed yet</p>
+          <p className="text-sm font-medium text-slate-800">No completed 3-day or 5-day generator cycles yet</p>
           <p className="text-xs text-slate-500 mt-1 max-w-md">
-            Acquire your first generator machine starting from ₦5,000 via Paystack to activate daily power generation and unlock your ₦1,500 bonus.
+            Buy your first generator starting from ₦5,000 to start your mining journey and receive full payout when the 3-day or 5-day cycle completes.
           </p>
           <button
             type="button"

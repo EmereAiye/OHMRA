@@ -131,6 +131,7 @@ export type TransactionType =
   | 'machine_generation'
   | 'cycle_settlement'
   | 'bonus_unlock'
+  | 'referral_bonus'
   | 'referral_commission'
   | 'withdrawal_request'
   | 'withdrawal_paid'
@@ -173,6 +174,7 @@ export interface InvestorDashboardData {
   referredUsers: ReferredUserSummary[];
   unreadNotifications: number;
   paystackConfigured: boolean;
+  isOwner?: boolean;
 }
 
 export interface AdminOverviewData {

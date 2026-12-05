@@ -14,20 +14,20 @@ interface LandingPageProps {
 
 const FAQS = [
   {
-    q: 'How long do the generator plans run and how do 24-hour intervals work?',
-    a: 'Plans from ₦5,000 to ₦40,000 run for 3 days (72 hours), while the ₦80,000 and ₦150,000 industrial plans run for 5 days (120 hours). After Paystack confirms your payment, the generator starts counting immediately and records target 3x output upon completing each 24-hour operating interval.',
+    q: 'How long do the generator plans run and when do payouts happen?',
+    a: 'Plans from ₦5,000 to ₦40,000 run for 3 days (72 hours), while the ₦80,000 and ₦150,000 industrial plans run for 5 days (120 hours). Once you buy your first generator and start your mining journey, the unit mines continuously across the cycle and credits your full payout once the full 3-day or 5-day generation completes.',
   },
   {
     q: 'How does the ₦1,500 registration bonus work?',
-    a: 'Every newly registered investor automatically receives a ₦1,500.00 welcome bonus in their Bonus Ledger. To protect platform integrity, the bonus remains locked until after you buy and activate your first generator machine, at which point it unlocks into your withdrawable balance.',
+    a: 'Every newly registered investor automatically receives a ₦1,500.00 welcome bonus in their Bonus Ledger. To protect platform integrity, the bonus remains locked until after you buy your first generator to start your mining journey, at which point it unlocks into your withdrawable balance.',
   },
   {
     q: 'How does the 10% referral commission work?',
-    a: 'Share your personal referral link or code from your dashboard. Whenever an investor who registered under you has an active generator machine complete a 24-hour interval, you automatically receive 10% of what their machine generates daily.',
+    a: 'Share your personal referral link or code from your dashboard. You earn ₦2,500 per referral plus 10% of the mining output when your invitees’ generator machines complete their 3-day or 5-day generation cycle.',
   },
   {
-    q: 'Are Paystack payments confirmed before the machine starts?',
-    a: 'Yes. Once your Paystack checkout succeeds and is verified on our server, your chosen generator unit activates immediately, begins its 3-day or 5-day countdown, and unlocks your ₦1,500 registration bonus if it is your first machine.',
+    q: 'How do I start mining with a generator?',
+    a: 'Pick any generator plan from ₦5,000 to ₦150,000, buy your first generator to start your mining journey, and your 3-day or 5-day countdown begins right away while unlocking your ₦1,500 registration bonus.',
   },
 ];
 
@@ -124,16 +124,16 @@ export function LandingPage({
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-stretch">
             <div className="lg:col-span-6 flex flex-col justify-center py-2">
               <p className="text-xs font-medium tracking-wide text-emerald-800 mb-3">
-                3-Day &amp; 5-Day Generator Plans · Paystack Verified · ₦1,500 Sign-Up Bonus
+                3-Day &amp; 5-Day Generator Plans · Instant Mining Start · ₦1,500 Sign-Up Bonus
               </p>
               <h1
                 className="font-display font-bold tracking-tight text-slate-900 leading-[1.1]"
                 style={{ fontSize: 'clamp(2.25rem, 4vw, 3.5rem)', textWrap: 'balance' }}
               >
-                Choose your generator plan and track daily output.
+                Buy your first generator and start your mining journey.
               </h1>
               <p className="mt-5 text-base sm:text-lg text-slate-600 leading-relaxed max-w-xl">
-                Pick a generator capacity from ₦5,000 to ₦150,000 matched to your investment size. Plans from ₦5k–₦40k run for 3 days (72h), while ₦80k and ₦150k plans run for 5 days (120h) with 24-hour generation intervals after Paystack confirmation.
+                Pick a generator capacity from ₦5,000 to ₦150,000 matched to your investment size. Plans from ₦5k–₦40k run for 3 days (72h), while ₦80k and ₦150k plans run for 5 days (120h), paying out on full cycle completion.
               </p>
 
               <div className="mt-8 flex flex-wrap items-center gap-4">
@@ -202,11 +202,11 @@ export function LandingPage({
               <div className="mt-1 text-xs text-slate-500">Unlocks on 1st machine purchase</div>
             </div>
             <div className="p-5 sm:p-6">
-              <div className="text-xs text-slate-500">Referral Commission</div>
+              <div className="text-xs text-slate-500">Referral Bonus</div>
               <div className="mt-1.5 text-xl sm:text-2xl font-mono font-semibold text-slate-900 tabular-nums">
-                10% Daily
+                ₦2,500 + 10%
               </div>
-              <div className="mt-1 text-xs text-slate-500">Of invitees&apos; daily output</div>
+              <div className="mt-1 text-xs text-slate-500">₦2,500 per referral + 10% mining</div>
             </div>
           </div>
         </section>
@@ -219,7 +219,7 @@ export function LandingPage({
                 01. How the generator investment plans operate
               </h2>
               <p className="mt-3 text-slate-600 text-base leading-relaxed">
-                Every machine is activated upon Paystack confirmation and settles 24-hour generation intervals across 3 days (₦5k–₦40k) or 5 days (₦80k–₦150k).
+                Buy your first generator and start your mining journey across full 3-day (₦5k–₦40k) or 5-day (₦80k–₦150k) generation cycles.
               </p>
             </div>
 
@@ -227,30 +227,30 @@ export function LandingPage({
               <div>
                 <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
                   <Zap className="w-4 h-4 text-emerald-800 shrink-0" aria-hidden="true" />
-                  <span>01. Click Your Plan &amp; Pay via Paystack</span>
+                  <span>01. Buy Your Generator &amp; Start Mining</span>
                 </div>
                 <p className="mt-3 text-sm text-slate-600 leading-relaxed">
-                  Click any of the 6 plans from ₦5,000 up to ₦150,000 to inspect its matched generator unit. Paystack confirms your payment before activation and unlocks your ₦1,500 sign-up bonus.
+                  Click any of the 6 plans from ₦5,000 up to ₦150,000 to inspect its matched generator unit, unlock your ₦1,500 sign-up bonus, and start your mining journey.
                 </p>
               </div>
 
               <div>
                 <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
                   <Clock className="w-4 h-4 text-emerald-800 shrink-0" aria-hidden="true" />
-                  <span>02. 24h Output Over 3 or 5 Days</span>
+                  <span>02. Full 3-Day or 5-Day Payout</span>
                 </div>
                 <p className="mt-3 text-sm text-slate-600 leading-relaxed">
-                  ₦5k, ₦10k, ₦20k, and ₦40k machines run for 3 days (72h). Industrial ₦80k and ₦150k machines run for 5 days (120h), generating 3x target output every 24 hours.
+                  ₦5k, ₦10k, ₦20k, and ₦40k machines run for 3 days (72h). Industrial ₦80k and ₦150k machines run for 5 days (120h). Payouts credit once the full generation completes.
                 </p>
               </div>
 
               <div>
                 <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
                   <Users className="w-4 h-4 text-emerald-800 shrink-0" aria-hidden="true" />
-                  <span>03. 10% Daily Referral &amp; Withdrawals</span>
+                  <span>03. ₦2,500 + 10% Referral &amp; Withdrawals</span>
                 </div>
                 <p className="mt-3 text-sm text-slate-600 leading-relaxed">
-                  Earn 10% of whatever your referred users&apos; machines generate daily. Settled balances and unlocked bonuses withdraw directly to any Nigerian NUBAN bank account.
+                  Receive ₦2,500 per referral plus 10% mining of what your invitees buy when their cycle completes. Withdrawals unlock from ₦17,500 directly to any Nigerian NUBAN bank account.
                 </p>
               </div>
             </div>
@@ -265,7 +265,7 @@ export function LandingPage({
                 02. Click a plan to inspect its generator
               </h2>
               <p className="mt-3 text-slate-600 text-sm sm:text-base leading-relaxed">
-                Select any capital plan below to view that tier&apos;s dedicated generator unit, daily 24-hour output, and 3-day or 5-day schedule.
+                Select any capital plan below to view that tier&apos;s dedicated generator unit and full 3-day or 5-day completion payout.
               </p>
             </div>
 
@@ -345,13 +345,13 @@ export function LandingPage({
                         </span>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-slate-500">24h Output Target (3x)</span>
+                        <span className="text-slate-500">Mining Rate (per 24h)</span>
                         <span className="font-mono font-semibold text-slate-900 tabular-nums">
                           {formatNaira(selectedDailyTarget)}
                         </span>
                       </div>
                       <div className="flex justify-between border-t border-slate-200 pt-2">
-                        <span className="text-slate-500">Full {selectedDays}-Day Output</span>
+                        <span className="text-slate-500">Full {selectedDays}-Day Payout (Paid at End)</span>
                         <span className="font-mono font-semibold text-emerald-800 tabular-nums">
                           {formatNaira(selectedTotalTarget)}
                         </span>
@@ -390,7 +390,7 @@ export function LandingPage({
                           <span aria-hidden="true">·</span>
                           <span>{days} Days ({tier.cycleHours}h)</span>
                           <span aria-hidden="true">·</span>
-                          <span>{tier.intervalHours}h Output Cycle</span>
+                          <span>Paid on Full {days}-Day End</span>
                         </div>
                         <h3 className="mt-1 text-base font-semibold text-slate-900">{tier.name}</h3>
                         <p className="mt-1 text-xs sm:text-sm text-slate-600 leading-relaxed">{tier.description}</p>
@@ -401,7 +401,7 @@ export function LandingPage({
                           {formatNaira(tier.minAmount)}
                         </div>
                         <div className="mt-1 text-xs font-mono text-emerald-800 tabular-nums">
-                          24h Target: {formatNaira(tier.minAmount * tier.dailyMultiplier)} (3x)
+                          Full {days}d Payout: {formatNaira(tier.minAmount * tier.dailyMultiplier * days)}
                         </div>
                       </div>
                     </button>
@@ -422,30 +422,30 @@ export function LandingPage({
                   <span>Referral Network &amp; Bonus Governance</span>
                 </div>
                 <h2 className="mt-2 text-2xl sm:text-3xl font-display font-bold text-slate-900 tracking-tight" style={{ textWrap: 'balance' }}>
-                  03. ₦1,500 registration bonus &amp; 10% daily referral share
+                  03. ₦1,500 registration bonus, ₦2,500 per referral &amp; 10% mining
                 </h2>
                 <p className="mt-4 text-slate-600 text-base leading-relaxed">
-                  New accounts start with a ₦1,500.00 bonus locked in the Bonus Ledger until their first generator machine is paid and activated. When investors register under your referral link, you earn 10% of what their machines generate every 24 hours.
+                  New accounts receive a ₦1,500.00 registration bonus that unlocks after buying your first generator (minimum withdrawal eligibility is ₦17,500.00). For every person who joins under you, you receive ₦2,500.00 plus 10% mining of what they buy when their cycle completes.
                 </p>
               </div>
 
               <div className="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 border border-slate-200 bg-slate-50 rounded-xl divide-y sm:divide-y-0 sm:divide-x divide-slate-200">
                 <div className="p-6">
-                  <div className="text-xs text-slate-500">Sign-Up Bonus</div>
+                  <div className="text-xs text-slate-500">Registration Bonus</div>
                   <div className="mt-2 text-2xl font-mono font-bold text-emerald-800 tabular-nums">
                     ₦1,500.00
                   </div>
                   <p className="mt-2 text-xs text-slate-600 leading-relaxed">
-                    Credited automatically at registration and unlocked for NUBAN withdrawal once you purchase and activate your first generator plan.
+                    Credited automatically at registration and unlocked once you buy your first generator (withdrawals from ₦17,500.00).
                   </p>
                 </div>
                 <div className="p-6">
-                  <div className="text-xs text-slate-500">Invite Commission</div>
+                  <div className="text-xs text-slate-500">Referral Bonus</div>
                   <div className="mt-2 text-2xl font-mono font-bold text-slate-900 tabular-nums">
-                    10% / 24h
+                    ₦2,500 + 10%
                   </div>
                   <p className="mt-2 text-xs text-slate-600 leading-relaxed">
-                    Automatically credited to your Available Balance each time an invited user&apos;s active generator completes a 24-hour cycle.
+                    Receive ₦2,500.00 per referral plus 10% mining output upon completion of every generator plan your invitees buy.
                   </p>
                 </div>
               </div>

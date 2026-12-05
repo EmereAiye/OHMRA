@@ -20,9 +20,9 @@ import {
   ExternalLink,
   Lock,
   UserCircle,
+  Shield,
 } from 'lucide-react';
 import type { InvestorDashboardData } from '../types';
-import { auth } from '../lib/firebase';
 import { apiRequest, ApiError } from '../utils/api';
 import {
   downloadCsv,
@@ -42,6 +42,7 @@ interface InvestorDashboardProps {
   initialPlanAmount?: number | null;
   onConsumeInitialPlan?: () => void;
   onClearPaystackRef?: () => void;
+  onSwitchToAdmin?: () => void;
   onLogout: () => void;
   onBackHome: () => void;
 }
@@ -65,6 +66,7 @@ export function InvestorDashboard({
   initialPlanAmount,
   onConsumeInitialPlan,
   onClearPaystackRef,
+  onSwitchToAdmin,
   onLogout,
   onBackHome,
 }: InvestorDashboardProps) {
@@ -114,12 +116,7 @@ export function InvestorDashboard({
   const [profileName, setProfileName] = useState('');
   const [profilePhone, setProfilePhone] = useState('');
 
-  const getFreshToken = useCallback(async () => {
-    if (auth.currentUser) {
-      return auth.currentUser.getIdToken();
-    }
-    return token;
-  }, [token]);
+  const getFreshToken = useCallback(async () => token, [token]);
 
   const fetchDashboard = useCallback(async () => {
     try {
@@ -172,7 +169,7 @@ export function InvestorDashboard({
           setActiveTab('machines');
           setBanner({
             type: 'success',
-            text: `Paystack payment (${pendingPaystackRef}) confirmed! Your generator machine is now running.`,
+            text: `Generator order (${pendingPaystackRef}) is active and your mining journey has started!`,
           });
           onClearPaystackRef?.();
           await fetchDashboard();
@@ -181,7 +178,7 @@ export function InvestorDashboard({
         if (active) {
           setBanner({
             type: 'error',
-            text: err instanceof ApiError ? err.message : 'Could not verify Paystack callback reference.',
+            text: err instanceof ApiError ? err.message : 'Unable to complete generator checkout.',
           });
           onClearPaystackRef?.();
         }
@@ -217,7 +214,8 @@ export function InvestorDashboard({
         (txFilter === 'deposits' && tx.type === 'deposit') ||
         (txFilter === 'machines' &&
           (tx.type === 'machine_purchase' || tx.type === 'machine_generation' || tx.type === 'cycle_settlement')) ||
-        (txFilter === 'referrals' && (tx.type === 'referral_commission' || tx.type === 'bonus_unlock')) ||
+        (txFilter === 'referrals' &&
+          (tx.type === 'referral_bonus' || tx.type === 'referral_commission' || tx.type === 'bonus_unlock')) ||
         (txFilter === 'withdrawals' &&
           (tx.type === 'withdrawal_request' || tx.type === 'withdrawal_paid' || tx.type === 'withdrawal_refund'));
 
@@ -282,12 +280,12 @@ export function InvestorDashboard({
       if (res.mode === 'paystack_checkout' && res.authorizationUrl) {
         setBanner({
           type: 'success',
-          text: `Paystack order initialized (${res.reference}). Click "Proceed to Paystack Checkout" below to complete payment and start your generator.`,
+          text: `Order initialized (${res.reference}). Click "Proceed to Checkout" below to buy your generator and start your mining journey.`,
         });
       } else {
         setBanner({
           type: 'success',
-          text: `Generator order ${res.reference} created and awaiting Paystack/treasury confirmation before starting its timer.`,
+          text: `Generator order ${res.reference} created and ready for activation.`,
         });
       }
       await fetchDashboard();
@@ -318,13 +316,42 @@ export function InvestorDashboard({
       setLastPaystackOrder(null);
       setBanner({
         type: 'success',
-        text: 'Generator machine activated from Available Balance! Countdown & 24-hour generation intervals are now running.',
+        text: 'Generator machine activated from Available Balance! Mining is running and full payout credits upon completing the full cycle.',
       });
       await fetchDashboard();
     } catch (err) {
       setBanner({
         type: 'error',
         text: err instanceof ApiError ? err.message : 'Unable to activate generator from wallet.',
+      });
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function handleOwnerFreeBuy() {
+    setBanner(null);
+    setSubmitting(true);
+    try {
+      const freshToken = await getFreshToken();
+      await apiRequest('/api/investor/machines/owner-free', {
+        method: 'POST',
+        token: freshToken,
+        body: {
+          amount: Number(machineAmount),
+        },
+      });
+      setAckRisk(false);
+      setLastPaystackOrder(null);
+      setBanner({
+        type: 'success',
+        text: 'Owner Full Access: Generator machine activated for FREE (₦0.00)! Mining is running and full payout credits upon cycle completion.',
+      });
+      await fetchDashboard();
+    } catch (err) {
+      setBanner({
+        type: 'error',
+        text: err instanceof ApiError ? err.message : 'Unable to activate complimentary owner machine.',
       });
     } finally {
       setSubmitting(false);
@@ -344,7 +371,7 @@ export function InvestorDashboard({
       setLastPaystackOrder(null);
       setBanner({
         type: 'success',
-        text: `Paystack payment (${reference}) verified! Your generator machine is now running.`,
+        text: `Generator (${reference}) activated! Your mining journey is now running.`,
       });
       await fetchDashboard();
     } catch (err) {
@@ -485,7 +512,7 @@ export function InvestorDashboard({
       icon: Zap,
       count: activeMachines.length + awaitingMachines.length || undefined,
     },
-    { id: 'referrals', label: 'Referrals (10%)', icon: Users, count: data?.referredUsers.length || undefined },
+    { id: 'referrals', label: 'Referrals (₦2.5k + 10%)', icon: Users, count: data?.referredUsers.length || undefined },
     { id: 'deposits', label: 'Deposits', icon: ArrowDownToLine },
     { id: 'withdrawals', label: 'Withdrawals', icon: ArrowUpFromLine },
     { id: 'transactions', label: 'Transactions', icon: ListOrdered },
@@ -544,6 +571,7 @@ export function InvestorDashboard({
   }
 
   const user = data!.user;
+  const isOwner = Boolean(data?.isOwner);
   const resolvedGen = resolveGeneratorLabel(Number(machineAmount));
   const referralShareLink =
     typeof window !== 'undefined' ? `${window.location.origin}/?ref=${user.referralCode}` : '';
@@ -620,6 +648,16 @@ export function InvestorDashboard({
               <div className="text-xs text-slate-500 truncate">{user.email}</div>
             </div>
           </button>
+          {isOwner && onSwitchToAdmin && (
+            <button
+              type="button"
+              onClick={onSwitchToAdmin}
+              className="w-full flex items-center gap-2 px-3 py-2 text-xs font-medium text-emerald-900 bg-emerald-50 hover:bg-emerald-100 rounded-lg transition-colors"
+            >
+              <Shield className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>Admin Console (Full Access)</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={onLogout}
@@ -702,6 +740,16 @@ export function InvestorDashboard({
               </button>
             );
           })}
+          {isOwner && onSwitchToAdmin && (
+            <button
+              type="button"
+              onClick={onSwitchToAdmin}
+              className="w-full flex items-center gap-2.5 px-3 py-3 text-sm font-medium text-emerald-900 bg-emerald-50 rounded-lg"
+            >
+              <Shield className="w-4 h-4" />
+              <span>Admin Console (Full Access)</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={onLogout}
@@ -723,6 +771,16 @@ export function InvestorDashboard({
             </span>
           </div>
           <div className="flex items-center gap-3">
+            {isOwner && onSwitchToAdmin && (
+              <button
+                type="button"
+                onClick={onSwitchToAdmin}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-emerald-900 bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 rounded-lg transition-colors whitespace-nowrap"
+              >
+                <Shield className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Admin Console</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={() => switchTab('profile')}
@@ -819,7 +877,11 @@ export function InvestorDashboard({
                     {formatNaira(user.availableBalance)}
                   </div>
                   <div className="mt-1 text-xs text-slate-500">
-                    {user.hasPurchasedMachine ? 'Eligible for withdrawal' : 'Buy 1st machine to unlock withdrawal'}
+                    {user.hasPurchasedMachine
+                      ? user.availableBalance >= 17500
+                        ? 'Eligible for withdrawal (min ₦17,500)'
+                        : 'Min withdrawal ₦17,500'
+                      : 'Buy 1st generator to unlock'}
                   </div>
                 </div>
                 <div className="p-5">
@@ -839,11 +901,11 @@ export function InvestorDashboard({
                     {formatNaira(user.lockedBalance)}
                   </div>
                   <div className="mt-1 text-xs text-slate-500">
-                    {activeMachines.length} running · {awaitingMachines.length} awaiting Paystack
+                    {activeMachines.length} mining · {awaitingMachines.length} pending activation
                   </div>
                 </div>
                 <div className="p-5">
-                  <div className="text-xs text-slate-500">Referral Earnings (10%)</div>
+                  <div className="text-xs text-slate-500">Referral Bonus (₦2.5k + 10%)</div>
                   <div className="mt-1.5 text-2xl font-mono font-semibold text-slate-900 tabular-nums">
                     {formatNaira(user.totalReferralEarnings)}
                   </div>
@@ -878,14 +940,14 @@ export function InvestorDashboard({
                     <div className="flex-1 flex flex-col items-center justify-center text-center py-10">
                       <p className="text-sm font-medium text-slate-800">No generator units active</p>
                       <p className="text-xs text-slate-500 mt-1 max-w-xs">
-                        Choose a unit from ₦5,000 to ₦150,000 via Paystack to unlock your ₦1,500 bonus and start generating daily output.
+                        Buy your first generator from ₦5,000 to ₦150,000 and start your mining journey to unlock your ₦1,500 bonus.
                       </p>
                       <button
                         type="button"
                         onClick={() => switchTab('machines')}
                         className="mt-4 px-4 py-2 text-xs font-medium text-white bg-emerald-800 rounded-lg hover:bg-emerald-900"
                       >
-                        Choose Generator Plan
+                        Buy First Generator
                       </button>
                     </div>
                   ) : (
@@ -893,7 +955,6 @@ export function InvestorDashboard({
                       {[...activeMachines, ...awaitingMachines].slice(0, 4).map((m) => {
                         const totalHours = Math.max(24, (m.totalDays || 3) * 24);
                         const timerFull = formatCountdown(m.maturesAt, nowMs, totalHours);
-                        const timer24 = formatCountdown(m.nextIntervalAt, nowMs, 24);
                         return (
                           <div key={m.id} className="py-4 space-y-2">
                             <div className="flex items-center justify-between gap-2">
@@ -901,14 +962,14 @@ export function InvestorDashboard({
                                 {m.machineSize} · {formatNaira(m.principal)}
                               </span>
                               <span className="font-mono text-xs font-semibold text-emerald-800 tabular-nums shrink-0">
-                                Day {m.daysCredited}/{m.totalDays}
+                                {m.totalDays}-Day Cycle ({timerFull.progressPct}%)
                               </span>
                             </div>
                             <div className="flex items-center justify-between text-xs text-slate-500">
                               <StatusText status={m.status} />
                               <span className="font-mono tabular-nums text-slate-700">
                                 {m.status === 'active'
-                                  ? `24h: ${timer24.label} · ${totalHours}h: ${timerFull.label}`
+                                  ? `Full ${m.totalDays}d Payout in: ${timerFull.label}`
                                   : m.paymentReference}
                               </span>
                             </div>
@@ -994,12 +1055,12 @@ export function InvestorDashboard({
                 <div className="border border-emerald-200 bg-emerald-50/60 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div className="space-y-1">
                     <div className="text-sm font-semibold text-slate-900">
-                      Paystack Order Created · <span className="font-mono">{lastPaystackOrder.reference}</span>
+                      Generator Order Created · <span className="font-mono">{lastPaystackOrder.reference}</span>
                     </div>
                     <p className="text-xs text-slate-600">
                       {lastPaystackOrder.authorizationUrl
-                        ? 'Complete your Paystack checkout, then verify payment to start your generator immediately.'
-                        : 'Awaiting Paystack or treasury payment confirmation before starting the generator timer.'}
+                        ? 'Complete your checkout to start your generator mining journey.'
+                        : 'Your generator order is queued and ready to start mining.'}
                     </p>
                   </div>
                   <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -1009,7 +1070,7 @@ export function InvestorDashboard({
                         target="_top"
                         className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-emerald-800 hover:bg-emerald-900 rounded-lg whitespace-nowrap"
                       >
-                        <span>Proceed to Paystack Checkout</span>
+                        <span>Proceed to Checkout</span>
                         <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
                       </a>
                     )}
@@ -1020,7 +1081,7 @@ export function InvestorDashboard({
                         onClick={() => handleVerifyPaystackRef(lastPaystackOrder.reference)}
                         className="px-4 py-2 text-xs font-medium text-slate-900 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg whitespace-nowrap"
                       >
-                        Verify Payment Now
+                        Start Mining Now
                       </button>
                     )}
                   </div>
@@ -1129,17 +1190,17 @@ export function InvestorDashboard({
                       <div className="flex justify-between">
                         <span className="text-slate-500">Runtime Duration</span>
                         <span className="font-mono font-medium text-slate-900">
-                          {resolvedGen.cycleHours} Hours ({resolvedGen.days} × 24h)
+                          {resolvedGen.days} Days ({resolvedGen.cycleHours} Hours)
                         </span>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-slate-500">Every 24h Target (3x)</span>
+                        <span className="text-slate-500">Mining Rate (per 24h)</span>
                         <span className="font-mono font-semibold text-slate-900 tabular-nums">
                           {formatNaira(resolvedGen.dailyOutput)}
                         </span>
                       </div>
                       <div className="flex justify-between border-t border-slate-200 pt-2">
-                        <span className="text-slate-500">Total {resolvedGen.days}-Day Target Output</span>
+                        <span className="text-slate-500">Full {resolvedGen.days}-Day Payout (Paid at End)</span>
                         <span className="font-mono font-semibold text-emerald-800 tabular-nums">
                           {formatNaira(resolvedGen.totalOutput)}
                         </span>
@@ -1150,6 +1211,15 @@ export function InvestorDashboard({
                         </div>
                       )}
                     </div>
+
+                    {isOwner && (
+                      <div className="p-3.5 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-950 space-y-1">
+                        <div className="font-semibold">Owner Full Access Active ({user.email})</div>
+                        <p className="text-emerald-900 leading-relaxed">
+                          As platform owner, you can select any generator tier and activate it instantly for free (₦0.00).
+                        </p>
+                      </div>
+                    )}
 
                     <label className="flex items-start gap-2.5 text-xs text-slate-600 cursor-pointer">
                       <input
@@ -1164,12 +1234,29 @@ export function InvestorDashboard({
                     </label>
 
                     <div className="space-y-2">
+                      {isOwner && (
+                        <button
+                          type="button"
+                          disabled={submitting}
+                          onClick={handleOwnerFreeBuy}
+                          className="w-full py-2.5 px-4 text-sm font-semibold text-white bg-emerald-800 hover:bg-emerald-900 disabled:opacity-50 rounded-lg transition-colors"
+                        >
+                          {submitting
+                            ? 'Activating Free Generator...'
+                            : `Get ${resolvedGen.size.split(' ')[0]} Machine Free (Owner · ₦0)`}
+                        </button>
+                      )}
+
                       <button
                         type="submit"
                         disabled={submitting}
-                        className="w-full py-2.5 px-4 text-sm font-medium text-white bg-emerald-800 hover:bg-emerald-900 disabled:opacity-50 rounded-lg transition-colors"
+                        className={`w-full py-2.5 px-4 font-medium rounded-lg transition-colors disabled:opacity-50 ${
+                          isOwner
+                            ? 'text-xs text-slate-800 bg-slate-100 hover:bg-slate-200 border border-slate-300'
+                            : 'text-sm text-white bg-emerald-800 hover:bg-emerald-900'
+                        }`}
                       >
-                        {submitting ? 'Initializing Paystack...' : 'Pay with Paystack & Start Machine'}
+                        {submitting ? 'Starting Generator...' : 'Buy Generator & Start Mining'}
                       </button>
 
                       {user.availableBalance >= Number(machineAmount || 0) && (
@@ -1190,12 +1277,12 @@ export function InvestorDashboard({
                   <div className="px-6 py-4 border-b border-slate-200">
                     <h3 className="text-base font-semibold text-slate-900">Your Generator Fleet</h3>
                     <p className="text-xs text-slate-500 mt-0.5">
-                      Machines count for 3 days (72h) or 5 days (120h) with 24-hour generation intervals after confirmation.
+                      Buy your first generator and start your mining journey across 3-day (72h) or 5-day (120h) cycles.
                     </p>
                   </div>
                   {data!.machines.length === 0 ? (
                     <div className="p-10 text-center text-sm text-slate-500">
-                      No generator machines purchased yet.
+                      Buy your first generator and start your mining journey.
                     </div>
                   ) : (
                     <div className="overflow-x-auto">
@@ -1203,8 +1290,8 @@ export function InvestorDashboard({
                         <thead>
                           <tr className="border-b border-slate-200 text-xs text-slate-500 bg-slate-50/70">
                             <th className="py-3 px-6 font-medium">Machine / Capital</th>
-                            <th className="py-3 px-4 font-medium">24h / Full Timer</th>
-                            <th className="py-3 px-4 font-medium text-right">Generated</th>
+                            <th className="py-3 px-4 font-medium">Full Cycle Timer</th>
+                            <th className="py-3 px-4 font-medium text-right">Payout</th>
                             <th className="py-3 px-6 font-medium text-right">Status / Action</th>
                           </tr>
                         </thead>
@@ -1212,7 +1299,7 @@ export function InvestorDashboard({
                           {data!.machines.map((m) => {
                             const totalHours = Math.max(24, (m.totalDays || 3) * 24);
                             const timerFull = formatCountdown(m.maturesAt, nowMs, totalHours);
-                            const timer24 = formatCountdown(m.nextIntervalAt, nowMs, 24);
+                            const fullTargetPayout = Math.round(m.dailyYieldAmount * (m.totalDays || 3) * 100) / 100;
                             return (
                               <tr key={m.id} className="hover:bg-slate-50/70">
                                 <td className="py-3.5 px-6">
@@ -1224,9 +1311,9 @@ export function InvestorDashboard({
                                 <td className="py-3.5 px-4 text-xs font-mono text-slate-600 tabular-nums">
                                   {m.status === 'active' ? (
                                     <div>
-                                      <div>Next 24h: {timer24.label}</div>
+                                      <div>Full {m.totalDays}d ({totalHours}h): {timerFull.label}</div>
                                       <div className="text-slate-400">
-                                        {m.totalDays}d ({totalHours}h) End: {timerFull.label}
+                                        Day {m.daysCredited}/{m.totalDays} · Paid on completion
                                       </div>
                                     </div>
                                   ) : m.status === 'settled' ? (
@@ -1234,15 +1321,15 @@ export function InvestorDashboard({
                                       Completed {m.totalDays}/{m.totalDays} days
                                     </span>
                                   ) : (
-                                    <span>Starts on confirmation</span>
+                                    <span>Ready to start mining</span>
                                   )}
                                 </td>
                                 <td className="py-3.5 px-4 text-right font-mono tabular-nums whitespace-nowrap">
                                   <div className="font-semibold text-emerald-700">
-                                    {formatNaira(m.realizedPnl)}
+                                    {m.status === 'settled' ? formatNaira(m.realizedPnl) : formatNaira(fullTargetPayout)}
                                   </div>
                                   <div className="text-xs text-slate-500">
-                                    {m.daysCredited}/{m.totalDays} days
+                                    {m.status === 'settled' ? 'Paid out' : `Unlocks at ${m.totalDays}d end`}
                                   </div>
                                 </td>
                                 <td className="py-3.5 px-6 text-right">
@@ -1292,10 +1379,12 @@ export function InvestorDashboard({
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
                 <div className="lg:col-span-6 border border-slate-200 bg-white rounded-xl p-6 space-y-4">
                   <h2 className="text-lg font-display font-bold text-slate-900">
-                    Your Referral Link (10% Daily Commission)
+                    Your Referral Link (₦2,500 + 10% Mining)
                   </h2>
                   <p className="text-xs text-slate-600 leading-relaxed">
-                    Anyone who registers using your referral link earns you <span className="font-semibold text-slate-900">10% of what their generator machines generate daily</span> across their 3-day or 5-day cycles.
+                    Every user who registers under your referral link earns you{' '}
+                    <span className="font-semibold text-slate-900">₦2,500.00 per referral</span> plus{' '}
+                    <span className="font-semibold text-slate-900">10% mining of what they buy</span> when their 3-day or 5-day cycle completes.
                   </p>
 
                   <div className="p-4 rounded-lg bg-slate-50 border border-slate-200 space-y-2">
@@ -1395,11 +1484,11 @@ export function InvestorDashboard({
 
               <div className="border border-slate-200 bg-white rounded-xl overflow-hidden">
                 <div className="px-6 py-4 border-b border-slate-200">
-                  <h3 className="text-base font-semibold text-slate-900">10% Daily Referral Commission Log</h3>
+                  <h3 className="text-base font-semibold text-slate-900">10% Referral Mining Commission Log</h3>
                 </div>
                 {data!.referralCommissions.length === 0 ? (
                   <div className="p-8 text-center text-sm text-slate-500">
-                    Daily referral payouts appear here as your invitees&apos; machines complete 24-hour intervals.
+                    10% mining commissions appear here when your invitees&apos; generators complete their full 3-day or 5-day generation cycle.
                   </div>
                 ) : (
                   <div className="overflow-x-auto">
@@ -1599,14 +1688,14 @@ export function InvestorDashboard({
                   </p>
                 </div>
 
-                {!user.hasPurchasedMachine && (
+                {!user.hasPurchasedMachine ? (
                   <div className="p-4 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-2">
                     <div className="flex items-center gap-1.5 font-semibold">
                       <Lock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                       <span>Withdrawals Locked Until First Machine Purchase</span>
                     </div>
                     <p className="leading-relaxed">
-                      Your ₦1,500.00 registration bonus and withdrawal access unlock automatically once you buy and activate your first generator machine (from ₦5,000).
+                      Your ₦1,500.00 registration bonus and withdrawal access (min. ₦17,500.00) unlock once you buy your first generator to start your mining journey.
                     </p>
                     <button
                       type="button"
@@ -1616,24 +1705,35 @@ export function InvestorDashboard({
                       Buy First Generator Machine
                     </button>
                   </div>
+                ) : (
+                  user.availableBalance < 17500 && (
+                    <div className="p-4 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-700 space-y-1">
+                      <div className="font-semibold text-slate-900">
+                        Minimum Withdrawal Eligibility: ₦17,500.00
+                      </div>
+                      <p className="leading-relaxed">
+                        You need at least {formatNaira(17500)} in Available Balance to submit a withdrawal request ({formatNaira(Math.max(0, 17500 - user.availableBalance))} remaining).
+                      </p>
+                    </div>
+                  )
                 )}
 
                 <form onSubmit={handleRequestWithdrawal} className="space-y-4">
                   <div>
                     <label htmlFor="wdr-amount" className="block text-xs font-medium text-slate-700 mb-1.5">
-                      Amount (₦, min. 1,000)
+                      Amount (₦, min. 17,500)
                     </label>
                     <input
                       id="wdr-amount"
                       type="number"
-                      min={1000}
-                      max={Math.max(1000, user.availableBalance)}
+                      min={17500}
+                      max={Math.max(17500, user.availableBalance)}
                       step="100"
                       required
-                      disabled={!user.hasPurchasedMachine}
+                      disabled={!user.hasPurchasedMachine || user.availableBalance < 17500}
                       value={wdrAmount}
                       onChange={(e) => setWdrAmount(e.target.value)}
-                      placeholder="5000"
+                      placeholder="17500"
                       className="w-full px-3.5 py-2.5 text-sm font-mono tabular-nums border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-700 disabled:bg-slate-100"
                     />
                   </div>
@@ -1689,7 +1789,7 @@ export function InvestorDashboard({
                   </div>
                   <button
                     type="submit"
-                    disabled={submitting || !user.hasPurchasedMachine || user.availableBalance < 1000}
+                    disabled={submitting || !user.hasPurchasedMachine || user.availableBalance < 17500}
                     className="w-full py-2.5 px-4 text-sm font-medium text-white bg-slate-900 hover:bg-slate-800 disabled:opacity-50 rounded-lg transition-colors"
                   >
                     {submitting ? 'Submitting...' : 'Submit Withdrawal Request'}

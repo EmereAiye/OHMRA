@@ -29,7 +29,7 @@ export function StatusText({ status }: StatusTextProps) {
     return (
       <span className="inline-flex items-center gap-1.5 text-xs font-medium text-amber-700 whitespace-nowrap">
         <CreditCard className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-        <span>Awaiting Paystack</span>
+        <span>Pending Activation</span>
       </span>
     );
   }

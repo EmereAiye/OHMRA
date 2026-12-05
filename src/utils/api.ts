@@ -1,9 +1,11 @@
 export class ApiError extends Error {
   status: number;
+  code?: string;
 
-  constructor(message: string, status: number) {
+  constructor(message: string, status: number, code?: string) {
     super(message);
     this.status = status;
+    this.code = code;
   }
 }
 
@@ -44,7 +46,8 @@ export async function apiRequest<T>(
       typeof data.error === 'string'
         ? data.error
         : `Request failed with status ${res.status}`;
-    throw new ApiError(message, res.status);
+    const code = typeof data.code === 'string' ? data.code : undefined;
+    throw new ApiError(message, res.status, code);
   }
 
   return data as T;

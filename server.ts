@@ -6,9 +6,11 @@ import type { Request, Response } from 'express';
 import { createServer as createViteServer } from 'vite';
 import {
   BusinessRuleError,
+  activateFreeOwnerMachine,
   activatePaidMachine,
   applyReferralCode,
   claimAdminCredentials,
+  claimOwnerPassword,
   createDepositRequest,
   createPendingPaystackMachine,
   createWithdrawalRequest,
@@ -16,20 +18,26 @@ import {
   getAdminConfigValue,
   getAdminOverview,
   getInvestorDashboard,
+  getUserByEmail,
   markNotificationsRead,
   purchaseMachineFromWallet,
+  registerInvestorWithPassword,
   reviewDeposit,
   reviewWithdrawal,
+  sanitizeUser,
   setInvestorStatus,
   settleCycle,
   updateInvestorProfile,
   updateMachinePaystackUrl,
 } from './src/db/queries.ts';
 import {
+  PRIMARY_ADMIN_EMAIL,
   hashPasscode,
+  isOwnerUser,
   requireAdmin,
   requireFirebaseAuth,
   signAdminToken,
+  signInvestorToken,
   verifyPasscode,
 } from './src/middleware/auth.ts';
 import type { AuthRequest } from './src/middleware/auth.ts';
@@ -39,7 +47,7 @@ dotenv.config();
 const PORT = Number(process.env.PORT || 3000);
 const MIN_MACHINE_NGN = 5000;
 const MIN_DEPOSIT_NGN = 5000;
-const MIN_WITHDRAWAL_NGN = 1000;
+const MIN_WITHDRAWAL_NGN = 17500;
 
 function getPaystackSecret(): string {
   return process.env.PAYSTACK_SECRET_KEY?.trim() || '';
@@ -251,6 +259,128 @@ async function startServer(): Promise<void> {
     }
   });
 
+  // Standard Investor Registration (Email & Password)
+  app.post('/api/auth/register', async (req: Request, res: Response) => {
+    try {
+      const fullName = sanitizeString(req.body?.fullName, 100);
+      const email = sanitizeString(req.body?.email, 160).toLowerCase();
+      const phone = sanitizeString(req.body?.phone, 24);
+      const password = typeof req.body?.password === 'string' ? req.body.password : '';
+      const referralCode = sanitizeString(req.body?.referralCode, 32);
+
+      if (fullName.length < 2) {
+        res.status(400).json({ error: 'Please enter your full legal name.' });
+        return;
+      }
+      if (!isValidEmail(email)) {
+        res.status(400).json({ error: 'Please enter a valid email address.' });
+        return;
+      }
+      if (!/^[+\d\s()-]{7,20}$/.test(phone)) {
+        res.status(400).json({ error: 'Please enter a valid phone number.' });
+        return;
+      }
+      if (password.length < 8 || password.length > 128) {
+        res.status(400).json({ error: 'Password must be between 8 and 128 characters.' });
+        return;
+      }
+
+      const passwordHash = hashPasscode(password);
+      const user = await registerInvestorWithPassword({
+        fullName,
+        email,
+        phone,
+        passwordHash,
+        referralCode,
+      });
+
+      const isOwner = user.email.toLowerCase().trim() === PRIMARY_ADMIN_EMAIL;
+      const token = signInvestorToken(user.uid, user.email, isOwner);
+      res.status(201).json({ token, user });
+    } catch (error) {
+      handleRouteError(res, error, 'Unable to register investor account.');
+    }
+  });
+
+  // Standard Investor Sign-In (Email & Password)
+  app.post('/api/auth/login', async (req: Request, res: Response) => {
+    try {
+      const email = sanitizeString(req.body?.email, 160).toLowerCase();
+      const password = typeof req.body?.password === 'string' ? req.body.password : '';
+
+      if (!isValidEmail(email) || !password) {
+        res.status(400).json({ error: 'Email and password are required.' });
+        return;
+      }
+
+      const user = await getUserByEmail(email);
+      if (!user) {
+        res.status(401).json({ error: 'Invalid email or password.' });
+        return;
+      }
+      if (user.status === 'suspended') {
+        res.status(403).json({ error: 'Your account is currently suspended. Contact compliance support.' });
+        return;
+      }
+
+      const isOwner = user.email.toLowerCase().trim() === PRIMARY_ADMIN_EMAIL;
+      if (!user.passwordHash || user.passwordHash.trim() === '') {
+        if (isOwner) {
+          res.status(403).json({
+            code: 'OWNER_PASSWORD_SETUP_REQUIRED',
+            error: 'Please create a password once for your owner account to continue signing in.',
+          });
+          return;
+        }
+        res.status(401).json({ error: 'Invalid email or password.' });
+        return;
+      }
+
+      if (!verifyPasscode(password, user.passwordHash)) {
+        res.status(401).json({ error: 'Invalid email or password.' });
+        return;
+      }
+
+      const token = signInvestorToken(user.uid, user.email, isOwner);
+      res.json({ token, user: sanitizeUser(user) });
+    } catch (error) {
+      handleRouteError(res, error, 'Sign-in failed.');
+    }
+  });
+
+  // One-time Password Setup for Existing Primary Owner Account
+  app.post('/api/auth/claim-owner-password', async (req: Request, res: Response) => {
+    try {
+      const email = sanitizeString(req.body?.email, 160).toLowerCase();
+      const password = typeof req.body?.password === 'string' ? req.body.password : '';
+
+      if (!isValidEmail(email)) {
+        res.status(400).json({ error: 'Please enter a valid email address.' });
+        return;
+      }
+      if (password.length < 8 || password.length > 128) {
+        res.status(400).json({ error: 'Password must be between 8 and 128 characters.' });
+        return;
+      }
+
+      const passwordHash = hashPasscode(password);
+      const user = await claimOwnerPassword(email, passwordHash);
+      const token = signInvestorToken(user.uid, user.email, true);
+      res.json({ token, user });
+    } catch (error) {
+      handleRouteError(res, error, 'Unable to complete owner password setup.');
+    }
+  });
+
+  // Verify Current Investor Session
+  app.get('/api/auth/me', requireFirebaseAuth, async (req: AuthRequest, res: Response) => {
+    res.json({
+      uid: req.user!.uid,
+      email: req.user!.email || '',
+      isOwner: isOwnerUser(req.user),
+    });
+  });
+
   // Investor Dashboard Data (Firebase Auth verified)
   app.get('/api/investor/dashboard', requireFirebaseAuth, async (req: AuthRequest, res: Response) => {
     try {
@@ -263,7 +393,8 @@ async function startServer(): Promise<void> {
         email,
         name,
         Boolean(getPaystackSecret()),
-        refCode
+        refCode,
+        isOwnerUser(req.user)
       );
       res.json(dashboard);
     } catch (error) {
@@ -475,6 +606,33 @@ async function startServer(): Promise<void> {
     }
   );
 
+  // Owner Full Access: Activate any Generator Machine for Free (₦0.00)
+  app.post(
+    '/api/investor/machines/owner-free',
+    requireFirebaseAuth,
+    async (req: AuthRequest, res: Response) => {
+      try {
+        if (!isOwnerUser(req.user)) {
+          res.status(403).json({
+            error: 'Owner access required for complimentary machine activation.',
+          });
+          return;
+        }
+
+        const amount = Number(req.body?.amount);
+        if (!Number.isFinite(amount) || amount < MIN_MACHINE_NGN || amount > 5000000) {
+          res.status(400).json({ error: 'Generator tier must be between ₦5,000 and ₦5,000,000.' });
+          return;
+        }
+
+        const machine = await activateFreeOwnerMachine(req.user!.uid, amount);
+        res.status(201).json({ machine });
+      } catch (error) {
+        handleRouteError(res, error, 'Unable to activate complimentary owner generator.');
+      }
+    }
+  );
+
   // Submit Manual Deposit
   app.post('/api/investor/deposits', requireFirebaseAuth, async (req: AuthRequest, res: Response) => {
     try {
@@ -517,7 +675,7 @@ async function startServer(): Promise<void> {
       const accountName = sanitizeString(req.body?.accountName, 100);
 
       if (!Number.isFinite(amount) || amount < MIN_WITHDRAWAL_NGN) {
-        res.status(400).json({ error: 'Minimum withdrawal is ₦1,000.00.' });
+        res.status(400).json({ error: 'Minimum withdrawal eligibility is ₦17,500.00.' });
         return;
       }
       if (bankName.length < 2) {
@@ -660,8 +818,31 @@ async function startServer(): Promise<void> {
   });
 
   if (process.env.NODE_ENV !== 'production') {
+    const hmrDisabled = process.env.DISABLE_HMR === 'true';
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: {
+        middlewareMode: true,
+        ...(hmrDisabled ? { hmr: false, ws: false } : {}),
+      },
+      plugins: hmrDisabled
+        ? [
+            {
+              name: 'disable-hmr-websocket-client',
+              enforce: 'post',
+              transform(code, id) {
+                if (id.endsWith('/dist/client/client.mjs') || id.endsWith('\\dist\\client\\client.mjs')) {
+                  return {
+                    code: code.replace(
+                      'transport.connect(createHMRHandler(handleMessage));',
+                      '/* HMR WebSocket disabled via DISABLE_HMR */'
+                    ),
+                    map: null,
+                  };
+                }
+              },
+            },
+          ]
+        : [],
       appType: 'spa',
     });
     app.use(vite.middlewares);
