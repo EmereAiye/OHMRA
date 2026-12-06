@@ -455,7 +455,7 @@ export function AuthView({
 
                   <div className="p-3 rounded-lg bg-emerald-50/70 border border-emerald-200 flex items-center gap-2 text-xs text-emerald-900">
                     <ShieldCheck className="w-4 h-4 text-emerald-800 shrink-0" aria-hidden="true" />
-                    <span>₦1,500 welcome bonus · Min. withdrawal ₦17,500</span>
+                    <span>₦1,500 welcome bonus · Min. withdrawal ₦20,000</span>
                   </div>
 
                   <div>

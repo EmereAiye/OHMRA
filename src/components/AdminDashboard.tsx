@@ -531,7 +531,7 @@ export function AdminDashboard({
                   </div>
                 </div>
                 <div className="p-5">
-                  <div className="text-xs text-slate-500">Referral Commissions (10%)</div>
+                  <div className="text-xs text-slate-500">Referral Commissions (5%)</div>
                   <div className="mt-1.5 text-2xl font-mono font-semibold text-emerald-800 tabular-nums">
                     {formatNaira(m.totalReferralCommissions)}
                   </div>
@@ -1102,7 +1102,7 @@ export function AdminDashboard({
                         <th className="py-3 px-6 font-medium">Investor</th>
                         <th className="py-3 px-4 font-medium text-right">Available</th>
                         <th className="py-3 px-4 font-medium text-right">Locked Bonus</th>
-                        <th className="py-3 px-4 font-medium text-right">Referral 10%</th>
+                        <th className="py-3 px-4 font-medium text-right">Referral 5%</th>
                         <th className="py-3 px-4 font-medium">Standing</th>
                         <th className="py-3 px-6 font-medium text-right">Governance</th>
                       </tr>

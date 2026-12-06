@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { ArrowRight, ChevronDown, ChevronUp, ShieldCheck, Clock, Zap, Users } from 'lucide-react';
+import { ArrowRight, ChevronDown, ChevronUp, ShieldCheck, Clock, Zap, Users, Lock } from 'lucide-react';
 import type { GeneratorTier } from '../types';
-import { formatNaira, getGeneratorImage } from '../utils/format';
+import { formatNaira, getGeneratorImage, isTierLocked } from '../utils/format';
 
 interface LandingPageProps {
   tiers: GeneratorTier[];
@@ -14,20 +14,20 @@ interface LandingPageProps {
 
 const FAQS = [
   {
-    q: 'How long do the generator plans run and when do payouts happen?',
-    a: 'Plans from ₦5,000 to ₦40,000 run for 3 days (72 hours), while the ₦80,000 and ₦150,000 industrial plans run for 5 days (120 hours). Once you buy your first generator and start your mining journey, the unit mines continuously across the cycle and credits your full payout once the full 3-day or 5-day generation completes.',
+    q: 'Which generator plans are currently open and when do payouts happen?',
+    a: 'We are starting with the ₦5,000, ₦10,000, and ₦20,000 generator plans. Each mines 100% every 24 hours across 3 days (72 hours) to complete x3 (300%) total on the 3rd day. The ₦40,000, ₦80,000, and ₦150,000 plans are currently locked (Coming Soon). You cannot withdraw until mining completes (minimum withdrawal ₦20,000).',
   },
   {
     q: 'How does the ₦1,500 registration bonus work?',
-    a: 'Every newly registered investor automatically receives a ₦1,500.00 welcome bonus in their Bonus Ledger. To protect platform integrity, the bonus remains locked until after you buy your first generator to start your mining journey, at which point it unlocks into your withdrawable balance.',
+    a: 'Every newly registered investor automatically receives a ₦1,500.00 welcome bonus in their Bonus Ledger. To protect platform integrity, the bonus remains locked until after you buy your first generator to start your mining journey, at which point it unlocks into your balance (withdrawals unlock from ₦20,000 after mining completes).',
   },
   {
-    q: 'How does the 10% referral commission work?',
-    a: 'Share your personal referral link or code from your dashboard. You earn ₦2,500 per referral plus 10% of the mining output when your invitees’ generator machines complete their 3-day or 5-day generation cycle.',
+    q: 'How does the 5% referral commission work?',
+    a: 'Share your personal referral link or code from your dashboard. You earn ₦1,500 per referral plus 5% of the mining output when your invitees’ generator machines complete their generation cycle.',
   },
   {
     q: 'How do I start mining with a generator?',
-    a: 'Pick any generator plan from ₦5,000 to ₦150,000, buy your first generator to start your mining journey, and your 3-day or 5-day countdown begins right away while unlocking your ₦1,500 registration bonus.',
+    a: 'Start with our ₦5,000, ₦10,000, or ₦20,000 generator plans, buy your first generator to start your mining journey, and your 3-day (72h) countdown begins right away while unlocking your ₦1,500 registration bonus. Higher ₦40,000, ₦80,000, and ₦150,000 tiers are Coming Soon.',
   },
 ];
 
@@ -51,8 +51,9 @@ export function LandingPage({
   }, [tiers, selectedTierId]);
 
   const selectedTier = tiers.find((t) => t.id === selectedTierId) || tiers[0] || null;
+  const selectedTierLocked = selectedTier ? isTierLocked(selectedTier.id) : false;
   const selectedDays = selectedTier ? Math.max(1, Math.round(selectedTier.cycleHours / 24)) : 3;
-  const selectedDailyTarget = selectedTier ? selectedTier.minAmount * selectedTier.dailyMultiplier : 15000;
+  const selectedDailyTarget = selectedTier ? selectedTier.minAmount * selectedTier.dailyMultiplier : 5000;
   const selectedTotalTarget = selectedDailyTarget * selectedDays;
   const selectedGeneratorImg = selectedTier
     ? getGeneratorImage(selectedTier.id)
@@ -124,7 +125,7 @@ export function LandingPage({
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-stretch">
             <div className="lg:col-span-6 flex flex-col justify-center py-2">
               <p className="text-xs font-medium tracking-wide text-emerald-800 mb-3">
-                3-Day &amp; 5-Day Generator Plans · Instant Mining Start · ₦1,500 Sign-Up Bonus
+                ₦5k – ₦20k Open Now · ₦40k, ₦80k &amp; ₦150k Coming Soon · ₦1,500 Sign-Up Bonus
               </p>
               <h1
                 className="font-display font-bold tracking-tight text-slate-900 leading-[1.1]"
@@ -133,7 +134,7 @@ export function LandingPage({
                 Buy your first generator and start your mining journey.
               </h1>
               <p className="mt-5 text-base sm:text-lg text-slate-600 leading-relaxed max-w-xl">
-                Pick a generator capacity from ₦5,000 to ₦150,000 matched to your investment size. Plans from ₦5k–₦40k run for 3 days (72h), while ₦80k and ₦150k plans run for 5 days (120h), paying out on full cycle completion.
+                Let&apos;s start with our first 3 open generator capacities — ₦5,000, ₦10,000, and ₦20,000 — running 3 days (72h) and paying out x3 on completion. Higher ₦40,000, ₦80,000, and ₦150,000 tiers are locked and coming soon.
               </p>
 
               <div className="mt-8 flex flex-wrap items-center gap-4">
@@ -149,7 +150,7 @@ export function LandingPage({
                   href="#machines"
                   className="px-4 py-3 text-sm font-medium text-slate-700 hover:text-slate-900 transition-colors whitespace-nowrap shrink-0"
                 >
-                  Browse All 6 Plans
+                  Browse Generator Plans
                 </a>
               </div>
 
@@ -162,8 +163,8 @@ export function LandingPage({
               <div className="w-full h-full rounded-2xl overflow-hidden border border-slate-200 bg-slate-200 relative">
                 {!heroImgError ? (
                   <img
-                    src="/src/assets/images/hero_financial_architecture_1795961278410.jpg"
-                    alt="OHMRA digital power infrastructure and investment operations"
+                    src="/src/assets/images/ohmra_power_hub_1796552833131.jpg"
+                    alt="OHMRA acoustic power generation facility and operations center"
                     referrerPolicy="no-referrer"
                     onError={() => setHeroImgError(true)}
                     className="w-full h-full lg:h-full object-cover"
@@ -181,18 +182,18 @@ export function LandingPage({
           {/* 4-Column Full-Width Metric Strip below Hero */}
           <div className="mt-10 grid grid-cols-2 lg:grid-cols-4 border border-slate-200 bg-white rounded-xl divide-y sm:divide-y-0 sm:divide-x divide-slate-200">
             <div className="p-5 sm:p-6">
-              <div className="text-xs text-slate-500">Machine Range</div>
+              <div className="text-xs text-slate-500">Active Launch Plans</div>
               <div className="mt-1.5 text-xl sm:text-2xl font-mono font-semibold text-slate-900 tabular-nums">
-                ₦5k – ₦150k
+                ₦5k – ₦20k
               </div>
-              <div className="mt-1 text-xs text-slate-500">6 clickable generator tiers</div>
+              <div className="mt-1 text-xs text-slate-500">3 open plans · ₦40k–₦150k Coming Soon</div>
             </div>
             <div className="p-5 sm:p-6">
-              <div className="text-xs text-slate-500">Plan Runtimes</div>
+              <div className="text-xs text-slate-500">Plan Runtime</div>
               <div className="mt-1.5 text-xl sm:text-2xl font-mono font-semibold text-slate-900 tabular-nums">
-                3 Days / 5 Days
+                3 Days (72h)
               </div>
-              <div className="mt-1 text-xs text-slate-500">5 Days on ₦80k &amp; ₦150k plans</div>
+              <div className="mt-1 text-xs text-slate-500">100%/24h · x3 on completion</div>
             </div>
             <div className="p-5 sm:p-6">
               <div className="text-xs text-slate-500">Registration Bonus</div>
@@ -204,9 +205,9 @@ export function LandingPage({
             <div className="p-5 sm:p-6">
               <div className="text-xs text-slate-500">Referral Bonus</div>
               <div className="mt-1.5 text-xl sm:text-2xl font-mono font-semibold text-slate-900 tabular-nums">
-                ₦2,500 + 10%
+                ₦1,500 + 5%
               </div>
-              <div className="mt-1 text-xs text-slate-500">₦2,500 per referral + 10% mining</div>
+              <div className="mt-1 text-xs text-slate-500">₦1,500 per referral + 5% mining</div>
             </div>
           </div>
         </section>
@@ -219,7 +220,7 @@ export function LandingPage({
                 01. How the generator investment plans operate
               </h2>
               <p className="mt-3 text-slate-600 text-base leading-relaxed">
-                Buy your first generator and start your mining journey across full 3-day (₦5k–₦40k) or 5-day (₦80k–₦150k) generation cycles.
+                Start with our ₦5,000, ₦10,000, or ₦20,000 generator plans today across 3-day (72h) cycles. Larger ₦40,000, ₦80,000, and ₦150,000 plans are locked and coming soon.
               </p>
             </div>
 
@@ -227,30 +228,30 @@ export function LandingPage({
               <div>
                 <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
                   <Zap className="w-4 h-4 text-emerald-800 shrink-0" aria-hidden="true" />
-                  <span>01. Buy Your Generator &amp; Start Mining</span>
+                  <span>01. Start With ₦5k, ₦10k, or ₦20k</span>
                 </div>
                 <p className="mt-3 text-sm text-slate-600 leading-relaxed">
-                  Click any of the 6 plans from ₦5,000 up to ₦150,000 to inspect its matched generator unit, unlock your ₦1,500 sign-up bonus, and start your mining journey.
+                  Click any of our 3 open plans (₦5,000, ₦10,000, or ₦20,000) to unlock your ₦1,500 sign-up bonus and start your mining journey. ₦40,000, ₦80,000, and ₦150,000 units are Coming Soon.
                 </p>
               </div>
 
               <div>
                 <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
                   <Clock className="w-4 h-4 text-emerald-800 shrink-0" aria-hidden="true" />
-                  <span>02. Full 3-Day or 5-Day Payout</span>
+                  <span>02. 100%/24h · x3 at 72h (3 Days)</span>
                 </div>
                 <p className="mt-3 text-sm text-slate-600 leading-relaxed">
-                  ₦5k, ₦10k, ₦20k, and ₦40k machines run for 3 days (72h). Industrial ₦80k and ₦150k machines run for 5 days (120h). Payouts credit once the full generation completes.
+                  Every 24 hours mines 100% and continues until completion: ₦5k, ₦10k, and ₦20k complete x3 (300%) at Day 3 (72h). Payouts credit once mining completes.
                 </p>
               </div>
 
               <div>
                 <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
                   <Users className="w-4 h-4 text-emerald-800 shrink-0" aria-hidden="true" />
-                  <span>03. ₦2,500 + 10% Referral &amp; Withdrawals</span>
+                  <span>03. ₦1,500 + 5% Referral &amp; ₦20k Withdrawals</span>
                 </div>
                 <p className="mt-3 text-sm text-slate-600 leading-relaxed">
-                  Receive ₦2,500 per referral plus 10% mining of what your invitees buy when their cycle completes. Withdrawals unlock from ₦17,500 directly to any Nigerian NUBAN bank account.
+                  Receive ₦1,500 per referral plus 5% mining of what your invitees buy when their cycle completes. Withdrawals unlock from ₦20,000 after mining completion directly to any Nigerian NUBAN bank account.
                 </p>
               </div>
             </div>
@@ -275,18 +276,26 @@ export function LandingPage({
                 {tiers.map((tier) => {
                   const days = Math.max(1, Math.round(tier.cycleHours / 24));
                   const isSelected = selectedTier?.id === tier.id;
+                  const locked = isTierLocked(tier.id);
                   return (
                     <button
                       key={tier.id}
                       type="button"
                       onClick={() => handleSelectTier(tier)}
-                      className={`px-4 py-2 text-xs sm:text-sm font-mono font-medium rounded-lg border transition-colors whitespace-nowrap shrink-0 tabular-nums ${
+                      className={`inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-mono font-medium rounded-lg border transition-colors whitespace-nowrap shrink-0 tabular-nums ${
                         isSelected
-                          ? 'bg-emerald-800 text-white border-emerald-800'
+                          ? locked
+                            ? 'bg-slate-800 text-white border-slate-800'
+                            : 'bg-emerald-800 text-white border-emerald-800'
+                          : locked
+                          ? 'bg-slate-100 text-slate-500 border-slate-200 hover:bg-slate-200/70'
                           : 'bg-white text-slate-800 border-slate-300 hover:bg-slate-100'
                       }`}
                     >
-                      {formatNaira(tier.minAmount)} · {days} Days
+                      {locked && <Lock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />}
+                      <span>
+                        {formatNaira(tier.minAmount)} · {locked ? 'Coming Soon' : `${days} Days`}
+                      </span>
                     </button>
                   );
                 })}
@@ -318,10 +327,19 @@ export function LandingPage({
                 {selectedTier && (
                   <div className="p-6 space-y-4">
                     <div>
-                      <div className="flex items-center gap-2 text-xs text-slate-500">
+                      <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
                         <span className="font-mono font-semibold text-emerald-800">{selectedTier.capacityKva}</span>
                         <span aria-hidden="true">·</span>
                         <span>{selectedDays} Days ({selectedTier.cycleHours} Hours)</span>
+                        {selectedTierLocked && (
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span className="inline-flex items-center gap-1 font-semibold text-amber-800">
+                              <Lock className="w-3.5 h-3.5" aria-hidden="true" />
+                              Coming Soon
+                            </span>
+                          </>
+                        )}
                       </div>
                       <h3 className="mt-1 text-lg font-display font-bold text-slate-900">
                         {selectedTier.name}
@@ -345,27 +363,46 @@ export function LandingPage({
                         </span>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-slate-500">Mining Rate (per 24h)</span>
+                        <span className="text-slate-500">Every 24h Progress (100%)</span>
                         <span className="font-mono font-semibold text-slate-900 tabular-nums">
                           {formatNaira(selectedDailyTarget)}
                         </span>
                       </div>
                       <div className="flex justify-between border-t border-slate-200 pt-2">
-                        <span className="text-slate-500">Full {selectedDays}-Day Payout (Paid at End)</span>
+                        <span className="text-slate-500">Full {selectedDays}-Day Payout (x{selectedDays} at End)</span>
                         <span className="font-mono font-semibold text-emerald-800 tabular-nums">
                           {formatNaira(selectedTotalTarget)}
                         </span>
                       </div>
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={() => onSelectPlan(selectedTier.minAmount)}
-                      className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 text-sm font-medium text-white bg-emerald-800 hover:bg-emerald-900 rounded-lg transition-colors"
-                    >
-                      <span>Select {formatNaira(selectedTier.minAmount)} Plan</span>
-                      <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                    </button>
+                    {selectedTierLocked ? (
+                      <>
+                        <div className="p-3 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-900 leading-relaxed flex items-start gap-2">
+                          <Lock className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                          <span>
+                            This tier is currently locked (<strong>Coming Soon</strong>). Start with our ₦5,000, ₦10,000, or ₦20,000 plans.
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          disabled
+                          className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 text-sm font-medium text-slate-500 bg-slate-200 rounded-lg cursor-not-allowed"
+                        >
+                          <Lock className="w-4 h-4" aria-hidden="true" />
+                          <span>Coming Soon (Locked)</span>
+                        </button>
+                      </>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => onSelectPlan(selectedTier.minAmount)}
+                        className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 text-sm font-medium text-white bg-emerald-800 hover:bg-emerald-900 rounded-lg transition-colors"
+                      >
+                        <span>Select {formatNaira(selectedTier.minAmount)} Plan</span>
+                        <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                      </button>
+                    )}
                   </div>
                 )}
               </div>
@@ -375,34 +412,59 @@ export function LandingPage({
                 {tiers.map((tier) => {
                   const days = Math.max(1, Math.round(tier.cycleHours / 24));
                   const isSelected = selectedTier?.id === tier.id;
+                  const locked = isTierLocked(tier.id);
                   return (
                     <button
                       key={tier.id}
                       type="button"
                       onClick={() => handleSelectTier(tier)}
                       className={`w-full text-left p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-colors ${
-                        isSelected ? 'bg-emerald-50/70' : 'hover:bg-slate-50'
+                        isSelected
+                          ? locked
+                            ? 'bg-slate-100/90'
+                            : 'bg-emerald-50/70'
+                          : locked
+                          ? 'bg-slate-50/60 hover:bg-slate-100/70'
+                          : 'hover:bg-slate-50'
                       }`}
                     >
                       <div className="max-w-lg">
-                        <div className="flex items-center gap-2 text-xs text-slate-500">
-                          <span className="font-mono font-semibold text-emerald-800">{tier.capacityKva}</span>
+                        <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                          <span className={`font-mono font-semibold ${locked ? 'text-slate-600' : 'text-emerald-800'}`}>
+                            {tier.capacityKva}
+                          </span>
                           <span aria-hidden="true">·</span>
                           <span>{days} Days ({tier.cycleHours}h)</span>
                           <span aria-hidden="true">·</span>
-                          <span>Paid on Full {days}-Day End</span>
+                          {locked ? (
+                            <span className="inline-flex items-center gap-1 font-semibold text-amber-800">
+                              <Lock className="w-3 h-3" aria-hidden="true" />
+                              Locked · Coming Soon
+                            </span>
+                          ) : (
+                            <span>100%/24h · x{days} on {days}d End</span>
+                          )}
                         </div>
-                        <h3 className="mt-1 text-base font-semibold text-slate-900">{tier.name}</h3>
+                        <h3 className={`mt-1 text-base font-semibold ${locked ? 'text-slate-600' : 'text-slate-900'}`}>
+                          {tier.name}
+                        </h3>
                         <p className="mt-1 text-xs sm:text-sm text-slate-600 leading-relaxed">{tier.description}</p>
                       </div>
                       <div className="sm:text-right shrink-0">
                         <div className="text-xs text-slate-500">Plan Capital</div>
-                        <div className="font-mono text-lg font-semibold text-slate-900 tabular-nums">
+                        <div className={`font-mono text-lg font-semibold tabular-nums ${locked ? 'text-slate-600' : 'text-slate-900'}`}>
                           {formatNaira(tier.minAmount)}
                         </div>
-                        <div className="mt-1 text-xs font-mono text-emerald-800 tabular-nums">
-                          Full {days}d Payout: {formatNaira(tier.minAmount * tier.dailyMultiplier * days)}
-                        </div>
+                        {locked ? (
+                          <div className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-amber-800">
+                            <Lock className="w-3 h-3" aria-hidden="true" />
+                            <span>Coming Soon</span>
+                          </div>
+                        ) : (
+                          <div className="mt-1 text-xs font-mono text-emerald-800 tabular-nums">
+                            Full {days}d Payout (x{days}): {formatNaira(tier.minAmount * tier.dailyMultiplier * days)}
+                          </div>
+                        )}
                       </div>
                     </button>
                   );
@@ -422,10 +484,10 @@ export function LandingPage({
                   <span>Referral Network &amp; Bonus Governance</span>
                 </div>
                 <h2 className="mt-2 text-2xl sm:text-3xl font-display font-bold text-slate-900 tracking-tight" style={{ textWrap: 'balance' }}>
-                  03. ₦1,500 registration bonus, ₦2,500 per referral &amp; 10% mining
+                  03. ₦1,500 registration bonus, ₦1,500 per referral &amp; 5% mining
                 </h2>
                 <p className="mt-4 text-slate-600 text-base leading-relaxed">
-                  New accounts receive a ₦1,500.00 registration bonus that unlocks after buying your first generator (minimum withdrawal eligibility is ₦17,500.00). For every person who joins under you, you receive ₦2,500.00 plus 10% mining of what they buy when their cycle completes.
+                  New accounts receive a ₦1,500.00 registration bonus that unlocks after buying your first generator (withdrawals open after mining completes, minimum ₦20,000.00). For every person who joins under you, you receive ₦1,500.00 plus 5% mining of what they buy when their cycle completes.
                 </p>
               </div>
 
@@ -436,16 +498,16 @@ export function LandingPage({
                     ₦1,500.00
                   </div>
                   <p className="mt-2 text-xs text-slate-600 leading-relaxed">
-                    Credited automatically at registration and unlocked once you buy your first generator (withdrawals from ₦17,500.00).
+                    Credited automatically at registration and unlocked once you buy your first generator (withdrawals from ₦20,000.00 after mining completes).
                   </p>
                 </div>
                 <div className="p-6">
                   <div className="text-xs text-slate-500">Referral Bonus</div>
                   <div className="mt-2 text-2xl font-mono font-bold text-slate-900 tabular-nums">
-                    ₦2,500 + 10%
+                    ₦1,500 + 5%
                   </div>
                   <p className="mt-2 text-xs text-slate-600 leading-relaxed">
-                    Receive ₦2,500.00 per referral plus 10% mining output upon completion of every generator plan your invitees buy.
+                    Receive ₦1,500.00 per referral plus 5% mining output upon completion of every generator plan your invitees buy.
                   </p>
                 </div>
               </div>

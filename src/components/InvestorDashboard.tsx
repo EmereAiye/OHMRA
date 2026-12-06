@@ -29,6 +29,7 @@ import {
   formatCountdown,
   formatDateTime,
   formatNaira,
+  isTierLocked,
   NIGERIAN_BANKS,
   resolveGeneratorLabel,
 } from '../utils/format';
@@ -82,7 +83,9 @@ export function InvestorDashboard({
 
   // Machine Purchase
   const [machineAmount, setMachineAmount] = useState(() =>
-    initialPlanAmount && initialPlanAmount >= 5000 ? String(initialPlanAmount) : '10000'
+    initialPlanAmount && initialPlanAmount >= 5000 && !isTierLocked(initialPlanAmount)
+      ? String(initialPlanAmount)
+      : '10000'
   );
   const [genPreviewImgError, setGenPreviewImgError] = useState(false);
   const [ackRisk, setAckRisk] = useState(false);
@@ -145,7 +148,7 @@ export function InvestorDashboard({
   }, [fetchDashboard]);
 
   useEffect(() => {
-    if (initialPlanAmount && initialPlanAmount >= 5000) {
+    if (initialPlanAmount && initialPlanAmount >= 5000 && !isTierLocked(initialPlanAmount)) {
       setActiveTab('machines');
       setMachineAmount(String(initialPlanAmount));
       setGenPreviewImgError(false);
@@ -255,6 +258,13 @@ export function InvestorDashboard({
 
   async function handlePaystackBuy(e: FormEvent) {
     e.preventDefault();
+    if (isTierLocked(Number(machineAmount))) {
+      setBanner({
+        type: 'error',
+        text: '₦40,000, ₦80,000, and ₦150,000 generator plans are locked (Coming Soon). Please select ₦5,000, ₦10,000, or ₦20,000.',
+      });
+      return;
+    }
     setBanner(null);
     setSubmitting(true);
     try {
@@ -300,6 +310,13 @@ export function InvestorDashboard({
   }
 
   async function handleWalletBuy() {
+    if (isTierLocked(Number(machineAmount))) {
+      setBanner({
+        type: 'error',
+        text: '₦40,000, ₦80,000, and ₦150,000 generator plans are locked (Coming Soon). Please select ₦5,000, ₦10,000, or ₦20,000.',
+      });
+      return;
+    }
     setBanner(null);
     setSubmitting(true);
     try {
@@ -330,6 +347,13 @@ export function InvestorDashboard({
   }
 
   async function handleOwnerFreeBuy() {
+    if (isTierLocked(Number(machineAmount))) {
+      setBanner({
+        type: 'error',
+        text: '₦40,000, ₦80,000, and ₦150,000 generator plans are locked (Coming Soon). Please start with ₦5,000, ₦10,000, or ₦20,000.',
+      });
+      return;
+    }
     setBanner(null);
     setSubmitting(true);
     try {
@@ -512,7 +536,7 @@ export function InvestorDashboard({
       icon: Zap,
       count: activeMachines.length + awaitingMachines.length || undefined,
     },
-    { id: 'referrals', label: 'Referrals (₦2.5k + 10%)', icon: Users, count: data?.referredUsers.length || undefined },
+    { id: 'referrals', label: 'Referrals (₦1.5k + 5%)', icon: Users, count: data?.referredUsers.length || undefined },
     { id: 'deposits', label: 'Deposits', icon: ArrowDownToLine },
     { id: 'withdrawals', label: 'Withdrawals', icon: ArrowUpFromLine },
     { id: 'transactions', label: 'Transactions', icon: ListOrdered },
@@ -572,7 +596,10 @@ export function InvestorDashboard({
 
   const user = data!.user;
   const isOwner = Boolean(data?.isOwner);
-  const resolvedGen = resolveGeneratorLabel(Number(machineAmount));
+  const hasCompletedMining = data!.machines.some((m) => m.status === 'settled');
+  const selectedAmountNum = Number(machineAmount);
+  const selectedTierLocked = isTierLocked(selectedAmountNum);
+  const resolvedGen = resolveGeneratorLabel(selectedAmountNum);
   const referralShareLink =
     typeof window !== 'undefined' ? `${window.location.origin}/?ref=${user.referralCode}` : '';
 
@@ -877,11 +904,13 @@ export function InvestorDashboard({
                     {formatNaira(user.availableBalance)}
                   </div>
                   <div className="mt-1 text-xs text-slate-500">
-                    {user.hasPurchasedMachine
-                      ? user.availableBalance >= 17500
-                        ? 'Eligible for withdrawal (min ₦17,500)'
-                        : 'Min withdrawal ₦17,500'
-                      : 'Buy 1st generator to unlock'}
+                    {!user.hasPurchasedMachine
+                      ? 'Buy 1st generator to unlock'
+                      : !hasCompletedMining
+                      ? 'Locked until mining completes'
+                      : user.availableBalance >= 20000
+                      ? 'Eligible for withdrawal (min ₦20,000)'
+                      : 'Min withdrawal ₦20,000'}
                   </div>
                 </div>
                 <div className="p-5">
@@ -905,7 +934,7 @@ export function InvestorDashboard({
                   </div>
                 </div>
                 <div className="p-5">
-                  <div className="text-xs text-slate-500">Referral Bonus (₦2.5k + 10%)</div>
+                  <div className="text-xs text-slate-500">Referral Bonus (₦1.5k + 5%)</div>
                   <div className="mt-1.5 text-2xl font-mono font-semibold text-slate-900 tabular-nums">
                     {formatNaira(user.totalReferralEarnings)}
                   </div>
@@ -925,7 +954,7 @@ export function InvestorDashboard({
                   <div className="flex items-center justify-between pb-4 border-b border-slate-100">
                     <div>
                       <h3 className="text-base font-semibold text-slate-900">Active Generator Units</h3>
-                      <p className="text-xs text-slate-500 mt-0.5">3-day (₦5k–₦40k) &amp; 5-day (₦80k–₦150k) cycles</p>
+                      <p className="text-xs text-slate-500 mt-0.5">₦5k–₦20k open now (3 days) · ₦40k–₦150k Coming Soon</p>
                     </div>
                     <button
                       type="button"
@@ -940,7 +969,7 @@ export function InvestorDashboard({
                     <div className="flex-1 flex flex-col items-center justify-center text-center py-10">
                       <p className="text-sm font-medium text-slate-800">No generator units active</p>
                       <p className="text-xs text-slate-500 mt-1 max-w-xs">
-                        Buy your first generator from ₦5,000 to ₦150,000 and start your mining journey to unlock your ₦1,500 bonus.
+                        Buy your first generator starting from ₦5,000 up to ₦20,000 and start your mining journey to unlock your ₦1,500 bonus.
                       </p>
                       <button
                         type="button"
@@ -1092,7 +1121,7 @@ export function InvestorDashboard({
                 <div className="lg:col-span-5 border border-slate-200 bg-white rounded-xl p-6">
                   <h2 className="text-lg font-display font-bold text-slate-900">Select Generator Plan</h2>
                   <p className="text-xs text-slate-500 mt-1">
-                    Click any plan to view its generator unit: 3 days (₦5k–₦40k) or 5 days (₦80k–₦150k).
+                    Start with ₦5,000, ₦10,000, or ₦20,000 (3 days / 72h, x3). ₦40,000, ₦80,000 &amp; ₦150,000 are Coming Soon.
                   </p>
 
                   <div className="mt-4">
@@ -1100,6 +1129,7 @@ export function InvestorDashboard({
                     <div className="grid grid-cols-3 gap-2">
                       {PRESET_AMOUNTS.map((amt) => {
                         const selected = Number(machineAmount) === amt;
+                        const locked = isTierLocked(amt);
                         const planInfo = resolveGeneratorLabel(amt);
                         return (
                           <button
@@ -1111,19 +1141,30 @@ export function InvestorDashboard({
                             }}
                             className={`py-2 px-2 text-left rounded-lg border transition-colors ${
                               selected
-                                ? 'bg-emerald-800 text-white border-emerald-800'
+                                ? locked
+                                  ? 'bg-slate-800 text-white border-slate-800'
+                                  : 'bg-emerald-800 text-white border-emerald-800'
+                                : locked
+                                ? 'bg-slate-50 text-slate-500 border-slate-200 hover:bg-slate-100'
                                 : 'bg-white text-slate-800 border-slate-300 hover:bg-slate-50'
                             }`}
                           >
-                            <div className="text-xs font-mono font-semibold tabular-nums">
-                              ₦{amt.toLocaleString('en-NG')}
+                            <div className="flex items-center justify-between gap-1 text-xs font-mono font-semibold tabular-nums">
+                              <span>₦{amt.toLocaleString('en-NG')}</span>
+                              {locked && <Lock className="w-3 h-3 shrink-0" aria-hidden="true" />}
                             </div>
                             <div
                               className={`text-[11px] font-mono ${
-                                selected ? 'text-emerald-100' : 'text-slate-500'
+                                selected
+                                  ? locked
+                                    ? 'text-amber-300'
+                                    : 'text-emerald-100'
+                                  : locked
+                                  ? 'text-amber-800'
+                                  : 'text-slate-500'
                               }`}
                             >
-                              {planInfo.size.split(' ')[0]} · {planInfo.days}d
+                              {locked ? 'Coming Soon' : `${planInfo.size.split(' ')[0]} · ${planInfo.days}d`}
                             </div>
                           </button>
                         );
@@ -1155,22 +1196,29 @@ export function InvestorDashboard({
                         <div className="text-xs font-semibold text-slate-900">{resolvedGen.name}</div>
                         <div className="text-[11px] text-slate-500">{resolvedGen.size}</div>
                       </div>
-                      <span className="text-xs font-mono font-semibold text-emerald-800 whitespace-nowrap">
-                        {resolvedGen.days} Days ({resolvedGen.cycleHours}h)
-                      </span>
+                      {selectedTierLocked ? (
+                        <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-800 whitespace-nowrap">
+                          <Lock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                          <span>Coming Soon</span>
+                        </span>
+                      ) : (
+                        <span className="text-xs font-mono font-semibold text-emerald-800 whitespace-nowrap">
+                          {resolvedGen.days} Days ({resolvedGen.cycleHours}h)
+                        </span>
+                      )}
                     </div>
                   </div>
 
                   <form onSubmit={handlePaystackBuy} className="mt-4 space-y-4">
                     <div>
                       <label htmlFor="machine-amount" className="block text-xs font-medium text-slate-700 mb-1.5">
-                        Investment Amount (₦, min. 5,000)
+                        Investment Amount (₦5,000 – ₦20,000 open now)
                       </label>
                       <input
                         id="machine-amount"
                         type="number"
                         min={5000}
-                        max={5000000}
+                        max={39999}
                         step="500"
                         required
                         value={machineAmount}
@@ -1181,6 +1229,18 @@ export function InvestorDashboard({
                         className="w-full px-3.5 py-2.5 text-sm font-mono tabular-nums border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-700"
                       />
                     </div>
+
+                    {selectedTierLocked && (
+                      <div className="p-3.5 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-1">
+                        <div className="flex items-center gap-1.5 font-semibold">
+                          <Lock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                          <span>Locked · Coming Soon</span>
+                        </div>
+                        <p className="leading-relaxed">
+                          The ₦40,000, ₦80,000, and ₦150,000 plans are locked for now. Let&apos;s start with ₦5,000, ₦10,000, or ₦20,000.
+                        </p>
+                      </div>
+                    )}
 
                     <div className="p-4 rounded-lg bg-slate-50 border border-slate-200 text-xs space-y-2">
                       <div className="flex justify-between">
@@ -1194,13 +1254,13 @@ export function InvestorDashboard({
                         </span>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-slate-500">Mining Rate (per 24h)</span>
+                        <span className="text-slate-500">Every 24h Progress (100%)</span>
                         <span className="font-mono font-semibold text-slate-900 tabular-nums">
                           {formatNaira(resolvedGen.dailyOutput)}
                         </span>
                       </div>
                       <div className="flex justify-between border-t border-slate-200 pt-2">
-                        <span className="text-slate-500">Full {resolvedGen.days}-Day Payout (Paid at End)</span>
+                        <span className="text-slate-500">Full {resolvedGen.days}-Day Payout (x{resolvedGen.days} at End)</span>
                         <span className="font-mono font-semibold text-emerald-800 tabular-nums">
                           {formatNaira(resolvedGen.totalOutput)}
                         </span>
@@ -1212,11 +1272,11 @@ export function InvestorDashboard({
                       )}
                     </div>
 
-                    {isOwner && (
+                    {isOwner && !selectedTierLocked && (
                       <div className="p-3.5 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-950 space-y-1">
                         <div className="font-semibold">Owner Full Access Active ({user.email})</div>
                         <p className="text-emerald-900 leading-relaxed">
-                          As platform owner, you can select any generator tier and activate it instantly for free (₦0.00).
+                          As platform owner, you can select any open generator tier (₦5,000 – ₦20,000) and activate it instantly for free (₦0.00).
                         </p>
                       </div>
                     )}
@@ -1237,11 +1297,13 @@ export function InvestorDashboard({
                       {isOwner && (
                         <button
                           type="button"
-                          disabled={submitting}
+                          disabled={submitting || selectedTierLocked}
                           onClick={handleOwnerFreeBuy}
-                          className="w-full py-2.5 px-4 text-sm font-semibold text-white bg-emerald-800 hover:bg-emerald-900 disabled:opacity-50 rounded-lg transition-colors"
+                          className="w-full py-2.5 px-4 text-sm font-semibold text-white bg-emerald-800 hover:bg-emerald-900 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg transition-colors"
                         >
-                          {submitting
+                          {selectedTierLocked
+                            ? 'Locked · Coming Soon'
+                            : submitting
                             ? 'Activating Free Generator...'
                             : `Get ${resolvedGen.size.split(' ')[0]} Machine Free (Owner · ₦0)`}
                         </button>
@@ -1249,17 +1311,21 @@ export function InvestorDashboard({
 
                       <button
                         type="submit"
-                        disabled={submitting}
-                        className={`w-full py-2.5 px-4 font-medium rounded-lg transition-colors disabled:opacity-50 ${
+                        disabled={submitting || selectedTierLocked}
+                        className={`w-full py-2.5 px-4 font-medium rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
                           isOwner
                             ? 'text-xs text-slate-800 bg-slate-100 hover:bg-slate-200 border border-slate-300'
                             : 'text-sm text-white bg-emerald-800 hover:bg-emerald-900'
                         }`}
                       >
-                        {submitting ? 'Starting Generator...' : 'Buy Generator & Start Mining'}
+                        {selectedTierLocked
+                          ? 'Coming Soon (Locked)'
+                          : submitting
+                          ? 'Starting Generator...'
+                          : 'Buy Generator & Start Mining'}
                       </button>
 
-                      {user.availableBalance >= Number(machineAmount || 0) && (
+                      {user.availableBalance >= Number(machineAmount || 0) && !selectedTierLocked && (
                         <button
                           type="button"
                           disabled={submitting || !ackRisk}
@@ -1277,12 +1343,12 @@ export function InvestorDashboard({
                   <div className="px-6 py-4 border-b border-slate-200">
                     <h3 className="text-base font-semibold text-slate-900">Your Generator Fleet</h3>
                     <p className="text-xs text-slate-500 mt-0.5">
-                      Buy your first generator and start your mining journey across 3-day (72h) or 5-day (120h) cycles.
+                      Buy your first generator (₦5,000 – ₦20,000 open now) and start your mining journey across 3-day (72h) cycles.
                     </p>
                   </div>
                   {data!.machines.length === 0 ? (
                     <div className="p-10 text-center text-sm text-slate-500">
-                      Buy your first generator and start your mining journey.
+                      Buy your first generator starting from ₦5,000 and start your mining journey.
                     </div>
                   ) : (
                     <div className="overflow-x-auto">
@@ -1373,18 +1439,18 @@ export function InvestorDashboard({
             </div>
           )}
 
-          {/* REFERRALS (10% DAILY) */}
+          {/* REFERRALS (5% MINING) */}
           {activeTab === 'referrals' && (
             <div className="space-y-6">
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
                 <div className="lg:col-span-6 border border-slate-200 bg-white rounded-xl p-6 space-y-4">
                   <h2 className="text-lg font-display font-bold text-slate-900">
-                    Your Referral Link (₦2,500 + 10% Mining)
+                    Your Referral Link (₦1,500 + 5% Mining)
                   </h2>
                   <p className="text-xs text-slate-600 leading-relaxed">
                     Every user who registers under your referral link earns you{' '}
-                    <span className="font-semibold text-slate-900">₦2,500.00 per referral</span> plus{' '}
-                    <span className="font-semibold text-slate-900">10% mining of what they buy</span> when their 3-day or 5-day cycle completes.
+                    <span className="font-semibold text-slate-900">₦1,500.00 per referral</span> plus{' '}
+                    <span className="font-semibold text-slate-900">5% mining of what they buy</span> when their 3-day or 5-day cycle completes.
                   </p>
 
                   <div className="p-4 rounded-lg bg-slate-50 border border-slate-200 space-y-2">
@@ -1484,11 +1550,11 @@ export function InvestorDashboard({
 
               <div className="border border-slate-200 bg-white rounded-xl overflow-hidden">
                 <div className="px-6 py-4 border-b border-slate-200">
-                  <h3 className="text-base font-semibold text-slate-900">10% Referral Mining Commission Log</h3>
+                  <h3 className="text-base font-semibold text-slate-900">5% Referral Mining Commission Log</h3>
                 </div>
                 {data!.referralCommissions.length === 0 ? (
                   <div className="p-8 text-center text-sm text-slate-500">
-                    10% mining commissions appear here when your invitees&apos; generators complete their full 3-day or 5-day generation cycle.
+                    5% mining commissions appear here when your invitees&apos; generators complete their full generation cycle.
                   </div>
                 ) : (
                   <div className="overflow-x-auto">
@@ -1499,7 +1565,7 @@ export function InvestorDashboard({
                           <th className="py-3 px-4 font-medium">Referred Investor</th>
                           <th className="py-3 px-4 font-medium">Interval</th>
                           <th className="py-3 px-4 font-medium text-right">Machine Generated</th>
-                          <th className="py-3 px-6 font-medium text-right">Your 10% Share</th>
+                          <th className="py-3 px-6 font-medium text-right">Your 5% Share</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100 text-sm">
@@ -1692,10 +1758,10 @@ export function InvestorDashboard({
                   <div className="p-4 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-2">
                     <div className="flex items-center gap-1.5 font-semibold">
                       <Lock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                      <span>Withdrawals Locked Until First Machine Purchase</span>
+                      <span>Withdrawals Locked Until Mining Completes</span>
                     </div>
                     <p className="leading-relaxed">
-                      Your ₦1,500.00 registration bonus and withdrawal access (min. ₦17,500.00) unlock once you buy your first generator to start your mining journey.
+                      Your ₦1,500.00 registration bonus unlocks upon your first generator purchase, and withdrawals (min. ₦20,000.00) unlock once your generator completes its full mining cycle.
                     </p>
                     <button
                       type="button"
@@ -1705,14 +1771,24 @@ export function InvestorDashboard({
                       Buy First Generator Machine
                     </button>
                   </div>
+                ) : !hasCompletedMining ? (
+                  <div className="p-4 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-1.5">
+                    <div className="flex items-center gap-1.5 font-semibold">
+                      <Lock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      <span>Withdrawals Locked Until Mining Completes</span>
+                    </div>
+                    <p className="leading-relaxed">
+                      You cannot withdraw until your active generator completes its full 3-day (72h) or 5-day (120h) mining cycle. Minimum withdrawal is ₦20,000.00.
+                    </p>
+                  </div>
                 ) : (
-                  user.availableBalance < 17500 && (
+                  user.availableBalance < 20000 && (
                     <div className="p-4 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-700 space-y-1">
                       <div className="font-semibold text-slate-900">
-                        Minimum Withdrawal Eligibility: ₦17,500.00
+                        Minimum Withdrawal Eligibility: ₦20,000.00
                       </div>
                       <p className="leading-relaxed">
-                        You need at least {formatNaira(17500)} in Available Balance to submit a withdrawal request ({formatNaira(Math.max(0, 17500 - user.availableBalance))} remaining).
+                        You need at least {formatNaira(20000)} in Available Balance to submit a withdrawal request ({formatNaira(Math.max(0, 20000 - user.availableBalance))} remaining).
                       </p>
                     </div>
                   )
@@ -1721,19 +1797,19 @@ export function InvestorDashboard({
                 <form onSubmit={handleRequestWithdrawal} className="space-y-4">
                   <div>
                     <label htmlFor="wdr-amount" className="block text-xs font-medium text-slate-700 mb-1.5">
-                      Amount (₦, min. 17,500)
+                      Amount (₦, min. 20,000)
                     </label>
                     <input
                       id="wdr-amount"
                       type="number"
-                      min={17500}
-                      max={Math.max(17500, user.availableBalance)}
+                      min={20000}
+                      max={Math.max(20000, user.availableBalance)}
                       step="100"
                       required
-                      disabled={!user.hasPurchasedMachine || user.availableBalance < 17500}
+                      disabled={!user.hasPurchasedMachine || !hasCompletedMining || user.availableBalance < 20000}
                       value={wdrAmount}
                       onChange={(e) => setWdrAmount(e.target.value)}
-                      placeholder="17500"
+                      placeholder="20000"
                       className="w-full px-3.5 py-2.5 text-sm font-mono tabular-nums border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-700 disabled:bg-slate-100"
                     />
                   </div>
@@ -1744,7 +1820,7 @@ export function InvestorDashboard({
                     <select
                       id="wdr-bank"
                       value={wdrBank}
-                      disabled={!user.hasPurchasedMachine}
+                      disabled={!user.hasPurchasedMachine || !hasCompletedMining}
                       onChange={(e) => setWdrBank(e.target.value)}
                       className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-emerald-700 disabled:bg-slate-100"
                     >
@@ -1765,7 +1841,7 @@ export function InvestorDashboard({
                       required
                       pattern="\d{10}"
                       maxLength={10}
-                      disabled={!user.hasPurchasedMachine}
+                      disabled={!user.hasPurchasedMachine || !hasCompletedMining}
                       value={wdrAccountNumber}
                       onChange={(e) => setWdrAccountNumber(e.target.value.replace(/\D/g, '').slice(0, 10))}
                       placeholder="0123456789"
@@ -1780,7 +1856,7 @@ export function InvestorDashboard({
                       id="wdr-acct-name"
                       type="text"
                       required
-                      disabled={!user.hasPurchasedMachine}
+                      disabled={!user.hasPurchasedMachine || !hasCompletedMining}
                       value={wdrAccountName}
                       onChange={(e) => setWdrAccountName(e.target.value)}
                       placeholder={user.fullName}
@@ -1789,7 +1865,12 @@ export function InvestorDashboard({
                   </div>
                   <button
                     type="submit"
-                    disabled={submitting || !user.hasPurchasedMachine || user.availableBalance < 17500}
+                    disabled={
+                      submitting ||
+                      !user.hasPurchasedMachine ||
+                      !hasCompletedMining ||
+                      user.availableBalance < 20000
+                    }
                     className="w-full py-2.5 px-4 text-sm font-medium text-white bg-slate-900 hover:bg-slate-800 disabled:opacity-50 rounded-lg transition-colors"
                   >
                     {submitting ? 'Submitting...' : 'Submit Withdrawal Request'}

@@ -14,9 +14,20 @@ import {
 } from './schema.ts';
 
 const REGISTRATION_BONUS_NGN = 1500;
-const REFERRAL_SIGNUP_BONUS_NGN = 2500;
-const MIN_WITHDRAWAL_ELIGIBILITY_NGN = 17500;
+const REFERRAL_SIGNUP_BONUS_NGN = 1500;
+const MIN_WITHDRAWAL_ELIGIBILITY_NGN = 20000;
+const MAX_UNLOCKED_MACHINE_NGN = 39999;
+const LOCKED_GENERATOR_TIER_IDS = new Set(['gen_40k', 'gen_80k', 'gen_150k']);
 const PRIMARY_OWNER_EMAIL = 'emmymasterwise@gmail.com';
+
+function assertUnlockedGeneratorTier(tierId: string, amount: number): void {
+  if (LOCKED_GENERATOR_TIER_IDS.has(tierId) || amount > MAX_UNLOCKED_MACHINE_NGN) {
+    throw new BusinessRuleError(
+      'The ₦40,000, ₦80,000, and ₦150,000 generator plans are locked (Coming Soon). Please start with ₦5,000, ₦10,000, or ₦20,000.',
+      400
+    );
+  }
+}
 
 export function sanitizeUser<T extends { passwordHash?: string }>(user: T): Omit<T, 'passwordHash'> {
   const { passwordHash: _omitted, ...safe } = user;
@@ -137,7 +148,7 @@ export async function getOrCreateInvestor(
         userId: uid,
         title: '₦1,500 Registration Bonus Credited',
         message:
-          'Welcome! A ₦1,500.00 registration bonus has been added to your Bonus Ledger. Buy your first generator to start your mining journey and unlock withdrawal eligibility (min. ₦17,500.00).',
+          'Welcome! A ₦1,500.00 registration bonus has been added to your Bonus Ledger. Buy your first generator to start your mining journey and unlock withdrawal eligibility after mining completes (min. ₦20,000.00).',
         category: 'account',
         isRead: false,
       });
@@ -164,15 +175,15 @@ export async function getOrCreateInvestor(
             direction: 'credit',
             balanceAfter: newRefAvailable,
             referenceId: uid,
-            description: `₦2,500 referral bonus for inviting ${fullName || email}`,
+            description: `₦1,500 referral bonus for inviting ${fullName || email}`,
             status: 'completed',
           });
 
           await tx.insert(notifications).values({
             id: makeId('ntf'),
             userId: referrer.uid,
-            title: '₦2,500 Referral Bonus Credited',
-            message: `${fullName || email} registered using your referral code (${cleanRef}). ₦2,500.00 has been added to your Available Balance, plus you earn 10% mining of what they buy.`,
+            title: '₦1,500 Referral Bonus Credited',
+            message: `${fullName || email} registered using your referral code (${cleanRef}). ₦1,500.00 has been added to your Available Balance, plus you earn 5% mining of what they buy.`,
             category: 'referral',
             isRead: false,
           });
@@ -253,15 +264,15 @@ export async function applyReferralCode(uid: string, rawCode: string) {
           direction: 'credit',
           balanceAfter: newRefAvailable,
           referenceId: uid,
-          description: `₦2,500 referral bonus for inviting ${user.fullName || user.email}`,
+          description: `₦1,500 referral bonus for inviting ${user.fullName || user.email}`,
           status: 'completed',
         });
 
         await tx.insert(notifications).values({
           id: makeId('ntf'),
           userId: referrer.uid,
-          title: '₦2,500 Referral Bonus Credited',
-          message: `${user.fullName || user.email} linked your referral code (${code}). ₦2,500.00 has been added to your Available Balance, plus you earn 10% mining of what they buy.`,
+          title: '₦1,500 Referral Bonus Credited',
+          message: `${user.fullName || user.email} linked your referral code (${code}). ₦1,500.00 has been added to your Available Balance, plus you earn 5% mining of what they buy.`,
           category: 'referral',
           isRead: false,
         });
@@ -296,7 +307,7 @@ export async function updateInvestorProfile(uid: string, fullName: string, phone
 
 /**
  * Tracks daily mining progress across 3-day (72h) or 5-day (120h) generator
- * lifecycles and pays out the full generation total (plus 10% referral mining
+ * lifecycles and pays out the full generation total (plus 5% referral mining
  * commission) ONLY when the full 3-day or 5-day generation completes.
  */
 export async function syncActiveGeneratorMachines(targetUid?: string) {
@@ -353,7 +364,7 @@ export async function syncActiveGeneratorMachines(targetUid?: string) {
           .limit(1);
         if (!investor) return;
 
-        const dailyGenerated = machine.dailyYieldAmount || Math.round(machine.principal * 3 * 100) / 100;
+        const dailyGenerated = machine.dailyYieldAmount || Math.round(machine.principal * 1 * 100) / 100;
         const totalMachineOutput = Math.round(dailyGenerated * totalDays * 100) / 100;
 
         const newAvailable = Math.round((investor.availableBalance + totalMachineOutput) * 100) / 100;
@@ -398,7 +409,7 @@ export async function syncActiveGeneratorMachines(targetUid?: string) {
             .limit(1);
 
           if (referrer) {
-            const commission = Math.round(totalMachineOutput * 0.1 * 100) / 100;
+            const commission = Math.round(totalMachineOutput * 0.05 * 100) / 100;
             const newRefAvailable = Math.round((referrer.availableBalance + commission) * 100) / 100;
             const newRefTotal = Math.round((referrer.totalReferralEarnings + commission) * 100) / 100;
 
@@ -428,15 +439,15 @@ export async function syncActiveGeneratorMachines(targetUid?: string) {
               direction: 'credit',
               balanceAfter: newRefAvailable,
               referenceId: machine.id,
-              description: `10% referral mining commission from ${investor.fullName || investor.email} (Full ${totalDays}-day cycle)`,
+              description: `5% referral mining commission from ${investor.fullName || investor.email} (Full ${totalDays}-day cycle)`,
               status: 'completed',
             });
 
             await tx.insert(notifications).values({
               id: makeId('ntf'),
               userId: referrer.uid,
-              title: '10% Referral Commission Credited',
-              message: `You earned ${formatNairaDb(commission)} (10%) from ${investor.fullName || investor.email}'s completed ${totalDays}-day ${machine.machineSize} generation.`,
+              title: '5% Referral Commission Credited',
+              message: `You earned ${formatNairaDb(commission)} (5%) from ${investor.fullName || investor.email}'s completed ${totalDays}-day ${machine.machineSize} generation.`,
               category: 'referral',
               isRead: false,
             });
@@ -583,6 +594,7 @@ export async function createPendingPaystackMachine(
         400
       );
     }
+    assertUnlockedGeneratorTier(tier.id, amount);
 
     const now = new Date();
     const totalDays = Math.max(1, Math.round(tier.cycleHours / 24));
@@ -775,6 +787,7 @@ export async function purchaseMachineFromWallet(userId: string, rawAmount: numbe
     if (!tier) {
       throw new BusinessRuleError('Minimum generator machine investment is ₦5,000.00.', 400);
     }
+    assertUnlockedGeneratorTier(tier.id, amount);
 
     return await db.transaction(async (tx) => {
       const [user] = await tx.select().from(users).where(eq(users.uid, userId)).limit(1);
@@ -897,6 +910,7 @@ export async function activateFreeOwnerMachine(userId: string, rawAmount: number
     if (!tier) {
       throw new BusinessRuleError('Minimum generator machine tier is ₦5,000.00.', 400);
     }
+    assertUnlockedGeneratorTier(tier.id, amount);
 
     return await db.transaction(async (tx) => {
       const [user] = await tx.select().from(users).where(eq(users.uid, userId)).limit(1);
@@ -1057,19 +1071,33 @@ export async function createWithdrawalRequest(
       }
       if (!user.hasPurchasedMachine) {
         throw new BusinessRuleError(
-          'Withdrawals are locked until you buy your first generator to start your mining journey. Your ₦1,500 registration bonus unlocks upon your first machine purchase.',
+          'Withdrawals are locked until you buy a generator and complete its full mining cycle. Your ₦1,500 registration bonus unlocks upon your first machine purchase.',
           400
         );
       }
+
+      const [completedCycle] = await tx
+        .select({ id: investmentCycles.id })
+        .from(investmentCycles)
+        .where(and(eq(investmentCycles.userId, userId), eq(investmentCycles.status, 'settled')))
+        .limit(1);
+
+      if (!completedCycle) {
+        throw new BusinessRuleError(
+          'Withdrawals are locked until your generator completes its full mining cycle (3 days / 72h or 5 days / 120h).',
+          400
+        );
+      }
+
       if (amount < MIN_WITHDRAWAL_ELIGIBILITY_NGN) {
         throw new BusinessRuleError(
-          'Minimum withdrawal eligibility is ₦17,500.00.',
+          'Minimum withdrawal eligibility is ₦20,000.00.',
           400
         );
       }
       if (user.availableBalance < MIN_WITHDRAWAL_ELIGIBILITY_NGN) {
         throw new BusinessRuleError(
-          'Your available balance must reach at least ₦17,500.00 to be eligible for withdrawal.',
+          'Your available balance must reach at least ₦20,000.00 to be eligible for withdrawal.',
           400
         );
       }
@@ -1729,7 +1757,7 @@ export async function registerInvestorWithPassword(input: {
         userId: uid,
         title: '₦1,500 Registration Bonus Credited',
         message:
-          'Welcome! A ₦1,500.00 registration bonus has been added to your Bonus Ledger. Buy your first generator to start your mining journey and unlock withdrawal eligibility (min. ₦17,500.00).',
+          'Welcome! A ₦1,500.00 registration bonus has been added to your Bonus Ledger. Buy your first generator to start your mining journey and unlock withdrawal eligibility after mining completes (min. ₦20,000.00).',
         category: 'account',
         isRead: false,
       });
@@ -1756,15 +1784,15 @@ export async function registerInvestorWithPassword(input: {
             direction: 'credit',
             balanceAfter: newRefAvailable,
             referenceId: uid,
-            description: `₦2,500 referral bonus for inviting ${cleanName || normalizedEmail}`,
+            description: `₦1,500 referral bonus for inviting ${cleanName || normalizedEmail}`,
             status: 'completed',
           });
 
           await tx.insert(notifications).values({
             id: makeId('ntf'),
             userId: referrer.uid,
-            title: '₦2,500 Referral Bonus Credited',
-            message: `${cleanName || normalizedEmail} registered using your referral code (${cleanRef}). ₦2,500.00 has been added to your Available Balance, plus you earn 10% mining of what they buy.`,
+            title: '₦1,500 Referral Bonus Credited',
+            message: `${cleanName || normalizedEmail} registered using your referral code (${cleanRef}). ₦1,500.00 has been added to your Available Balance, plus you earn 5% mining of what they buy.`,
             category: 'referral',
             isRead: false,
           });

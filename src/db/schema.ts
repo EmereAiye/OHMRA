@@ -47,7 +47,7 @@ export const investmentPools = pgTable('investment_pools', {
   maxAmount: doublePrecision('max_amount').notNull(),
   cycleHours: integer('cycle_hours').notNull().default(72),
   intervalHours: integer('interval_hours').notNull().default(24),
-  dailyMultiplier: doublePrecision('daily_multiplier').notNull().default(3),
+  dailyMultiplier: doublePrecision('daily_multiplier').notNull().default(1),
   targetRangeMinPct: doublePrecision('target_range_min_pct').notNull(),
   targetRangeMaxPct: doublePrecision('target_range_max_pct').notNull(),
   isActive: boolean('is_active').notNull().default(true),

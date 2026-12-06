@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { GeneratorTier } from './types';
 import { apiRequest } from './utils/api';
+import { isTierLocked } from './utils/format';
 import { LandingPage } from './components/LandingPage';
 import { AuthView } from './components/AuthView';
 import { InvestorDashboard } from './components/InvestorDashboard';
@@ -54,6 +55,7 @@ export default function App() {
   }
 
   function handleSelectPlan(amount: number) {
+    if (isTierLocked(amount)) return;
     setSelectedPlanAmount(amount);
     if (session && session.role === 'investor') {
       setView('dashboard');

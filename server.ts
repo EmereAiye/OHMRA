@@ -46,8 +46,9 @@ dotenv.config();
 
 const PORT = Number(process.env.PORT || 3000);
 const MIN_MACHINE_NGN = 5000;
+const MAX_UNLOCKED_MACHINE_NGN = 39999;
 const MIN_DEPOSIT_NGN = 5000;
-const MIN_WITHDRAWAL_NGN = 17500;
+const MIN_WITHDRAWAL_NGN = 20000;
 
 function getPaystackSecret(): string {
   return process.env.PAYSTACK_SECRET_KEY?.trim() || '';
@@ -448,8 +449,15 @@ async function startServer(): Promise<void> {
           res.status(400).json({ error: 'Please acknowledge the operating and market risk terms.' });
           return;
         }
-        if (!Number.isFinite(amount) || amount < MIN_MACHINE_NGN || amount > 5000000) {
-          res.status(400).json({ error: 'Generator investment must be between ₦5,000 and ₦5,000,000.' });
+        if (!Number.isFinite(amount) || amount < MIN_MACHINE_NGN) {
+          res.status(400).json({ error: 'Minimum generator machine investment is ₦5,000.00.' });
+          return;
+        }
+        if (amount > MAX_UNLOCKED_MACHINE_NGN) {
+          res.status(400).json({
+            error:
+              'The ₦40,000, ₦80,000, and ₦150,000 generator plans are locked (Coming Soon). Please start with ₦5,000, ₦10,000, or ₦20,000.',
+          });
           return;
         }
 
@@ -597,6 +605,13 @@ async function startServer(): Promise<void> {
           res.status(400).json({ error: 'Minimum generator machine investment is ₦5,000.00.' });
           return;
         }
+        if (amount > MAX_UNLOCKED_MACHINE_NGN) {
+          res.status(400).json({
+            error:
+              'The ₦40,000, ₦80,000, and ₦150,000 generator plans are locked (Coming Soon). Please start with ₦5,000, ₦10,000, or ₦20,000.',
+          });
+          return;
+        }
 
         const machine = await purchaseMachineFromWallet(req.user!.uid, amount);
         res.status(201).json({ machine });
@@ -620,8 +635,15 @@ async function startServer(): Promise<void> {
         }
 
         const amount = Number(req.body?.amount);
-        if (!Number.isFinite(amount) || amount < MIN_MACHINE_NGN || amount > 5000000) {
-          res.status(400).json({ error: 'Generator tier must be between ₦5,000 and ₦5,000,000.' });
+        if (!Number.isFinite(amount) || amount < MIN_MACHINE_NGN) {
+          res.status(400).json({ error: 'Minimum generator tier is ₦5,000.00.' });
+          return;
+        }
+        if (amount > MAX_UNLOCKED_MACHINE_NGN) {
+          res.status(400).json({
+            error:
+              'The ₦40,000, ₦80,000, and ₦150,000 generator plans are locked (Coming Soon). Please start with ₦5,000, ₦10,000, or ₦20,000.',
+          });
           return;
         }
 
@@ -675,7 +697,7 @@ async function startServer(): Promise<void> {
       const accountName = sanitizeString(req.body?.accountName, 100);
 
       if (!Number.isFinite(amount) || amount < MIN_WITHDRAWAL_NGN) {
-        res.status(400).json({ error: 'Minimum withdrawal eligibility is ₦17,500.00.' });
+        res.status(400).json({ error: 'Minimum withdrawal eligibility is ₦20,000.00.' });
         return;
       }
       if (bankName.length < 2) {

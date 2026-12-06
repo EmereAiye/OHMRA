@@ -79,6 +79,16 @@ export function getGeneratorImage(poolIdOrAmount: string | number): string {
   return GENERATOR_TIER_IMAGES.gen_5k;
 }
 
+export const LOCKED_TIER_IDS = new Set(['gen_40k', 'gen_80k', 'gen_150k']);
+export const MAX_UNLOCKED_MACHINE_NGN = 39999;
+
+export function isTierLocked(tierIdOrAmount: string | number): boolean {
+  if (typeof tierIdOrAmount === 'string') {
+    return LOCKED_TIER_IDS.has(tierIdOrAmount);
+  }
+  return !Number.isFinite(tierIdOrAmount) || tierIdOrAmount >= 40000;
+}
+
 export function resolveGeneratorLabel(amount: number): {
   poolId: string;
   size: string;
@@ -123,7 +133,7 @@ export function resolveGeneratorLabel(amount: number): {
   }
 
   const cycleHours = days * 24;
-  const dailyOutput = Math.round(safe * 3 * 100) / 100;
+  const dailyOutput = Math.round(safe * 1 * 100) / 100;
   const totalOutput = Math.round(dailyOutput * days * 100) / 100;
   return {
     poolId,
